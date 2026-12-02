@@ -7,8 +7,14 @@
    POST /api/garden?do=login        → 다른 기기 연결. 헤더 x-garden-key = 주인이 정한 비밀번호(또는 환경 변수 GARDEN_KEY)
         맞으면 이 기기도 주인 목록에 들어가고 서버 꽃밭을 돌려줌 (원래 기기도 계속 주인)
    POST /api/garden?do=pass  {pass} → 다른 기기 연결 비밀번호 정하기/바꾸기 (주인 기기만)
+   ── 방문자 참여 (누구나) ──
+   GET  /api/garden?do=guests       → {g:[손님이 선물한 책], l:{'책이름표#문장해시': 밑줄 수}}
+   POST /api/garden?do=gift {title, author, quote, page, name, color} → 여우에게 책 선물 (바로 꽃이 핌). IP마다 1시간에 6권
+   POST /api/garden?do=like {k, on} → 나도 밑줄 / 취소. 헤더 x-garden-visitor(브라우저마다 무작위)로 한 사람 한 번
+   POST /api/garden?do=delgift {id}  → 손님 책 지우기 (주인 기기만)
    저장소: Vercel 마켓플레이스 'Upstash for Redis' (환경 변수 KV_REST_API_URL/KV_REST_API_TOKEN 또는 UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN) */
 const crypto = require('crypto');
+const GIFTS = 'peakaboo:gifts', LIKES = 'peakaboo:likes', LIKED = 'peakaboo:liked:';
 const KEY = 'peakaboo:garden', OWNER = 'peakaboo:owner', OWNERS = 'peakaboo:owners', PASS = 'peakaboo:pass', FAILS = 'peakaboo:fails';
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -72,6 +78,22 @@ function clean(o) {      // 꽃밭 모양만 남기고, 너무 크면 거절
   return out;
 }
 
+const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket && req.socket.remoteAddress || '').split(',')[0].trim();
+async function overLimit(name, req, max, sec) {     // IP마다 sec초에 max번까지
+  const k = 'peakaboo:rl:' + name + ':' + sha(ipOf(req)).slice(0, 24);
+  const n = await redis(['INCR', k]);
+  if (n === 1) await redis(['EXPIRE', k, sec]);
+  return n > max;
+}
+const line = (v, n) => typeof v === 'string' ? v.replace(/\r/g, '').trim().slice(0, n) : '';
+async function readGuests() {
+  const [g, l] = await Promise.all([redis(['HVALS', GIFTS]), redis(['HGETALL', LIKES])]);
+  const gifts = (g || []).map(v => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => a.t - b.t);
+  const likes = {};
+  for (let i = 0; i + 1 < (l || []).length; i += 2) if (+l[i + 1] > 0) likes[l[i]] = +l[i + 1];
+  return { g: gifts, l: likes };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!URL_() || !TOKEN()) return res.status(503).json({ error: 'not-set-up' });
@@ -82,7 +104,39 @@ module.exports = async (req, res) => {
       const pass = await redis(['GET', PASS]);
       return res.status(200).json({ hasOwner: await hasOwner(), owner: await isOwner(tok), hasPass: !!(pass || process.env.GARDEN_KEY) });
     }
+    if (req.method === 'GET' && act === 'guests') return res.status(200).json(await readGuests());
     if (req.method === 'GET') return res.status(200).json(await readGarden());
+
+    if (req.method === 'POST' && act === 'gift') {
+      const b = readBody(req);
+      const g = { title: line(b.title, 80), author: line(b.author, 60), quote: line(b.quote, 600), page: line(b.page, 20), name: line(b.name, 20) };
+      if (!g.title || !g.quote || !g.name) return res.status(400).json({ error: 'missing' });
+      if (await overLimit('gift', req, 6, 3600)) return res.status(429).json({ error: 'too-many' });
+      if ((await redis(['HLEN', GIFTS])) >= 500) return res.status(507).json({ error: 'full' });
+      g.color = typeof b.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.color) ? b.color : '#B39573';
+      g.id = crypto.randomBytes(5).toString('hex'); g.t = Date.now();
+      await redis(['HSET', GIFTS, g.id, JSON.stringify(g)]);
+      return res.status(200).json({ ok: true, gift: g });
+    }
+
+    if (req.method === 'POST' && act === 'like') {
+      const b = readBody(req), k = line(b.k, 200), vis = String(req.headers['x-garden-visitor'] || '');
+      if (!k || vis.length < 16) return res.status(400).json({ error: 'bad' });
+      if (await overLimit('like', req, 120, 3600)) return res.status(429).json({ error: 'too-many' });
+      const mark = LIKED + sha(vis + '|' + k).slice(0, 32);
+      let n;
+      if (b.on) n = (await redis(['SET', mark, '1', 'NX', 'EX', 31536000])) ? await redis(['HINCRBY', LIKES, k, 1]) : +(await redis(['HGET', LIKES, k])) || 0;
+      else n = (await redis(['DEL', mark])) ? await redis(['HINCRBY', LIKES, k, -1]) : +(await redis(['HGET', LIKES, k])) || 0;
+      if (n <= 0) { await redis(['HDEL', LIKES, k]); n = 0; }
+      return res.status(200).json({ ok: true, n });
+    }
+
+    if (req.method === 'POST' && act === 'delgift') {
+      if (!(await isOwner(tok))) return res.status(403).json({ error: 'not-owner' });
+      const id = line(readBody(req).id, 20);
+      await redis(['HDEL', GIFTS, id]);
+      return res.status(200).json({ ok: true });
+    }
 
     if (req.method === 'POST' && act === 'login') {
       if (tok.length < 16) return res.status(400).json({ error: 'no-owner' });

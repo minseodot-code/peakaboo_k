@@ -410,3 +410,51 @@ body.view-only #spineHL{display:none}
 .ed-del{display:block;margin:28px 0 0;font:inherit;font-size:13px;color:var(--muted);background:none;border:none;text-decoration:underline;cursor:pointer}
 .dlabel small{letter-spacing:0;font-size:11px;opacity:.8;margin-left:6px}
 @media (max-width:520px){ .ed-q{grid-template-columns:1fr 64px 30px} }
+
+/* ---------- 방문자: 여우에게 책 선물하기 · 손님 꽃 · 나도 밑줄 (js/guest.js) ---------- */
+#giftForm{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(60,48,30,.28)}
+#giftForm[hidden]{display:none}
+#giftForm form{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:24px 24px 18px;border-radius:20px;color:#4a3f32;
+  background:#f6efdf url(../assets/tex/paper.webp);border:1.5px solid rgba(91,67,48,.45);box-shadow:0 14px 40px rgba(80,60,30,.25)}
+#giftForm h2{margin:0 0 6px;font-family:'UnDinaru',sans-serif;font-weight:700;font-size:22px;color:#3B342A}
+#giftForm .gf-sub{margin:0 0 16px;font-size:13px;line-height:1.6;color:#6f6352}
+#giftForm label{display:block;margin:0 0 12px;font-family:'UnDinaru',sans-serif;font-size:15px}
+#giftForm label small,#giftForm legend small{font-family:inherit;font-size:11px;color:#8a7d69;margin-left:4px}
+#giftForm input,#giftForm textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 12px;border-radius:10px;font:inherit;font-size:16px;
+  border:1.5px solid rgba(91,67,48,.45);background:#fbf6ea;color:#3B342A;resize:vertical}
+#giftForm textarea{line-height:1.6}
+#giftForm :is(input,textarea):focus-visible{outline:2px solid #8a9ba8;outline-offset:1px}
+#giftForm .gf-row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.gf-colors{border:0;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gf-colors legend{font-family:'UnDinaru',sans-serif;font-size:15px;margin-bottom:6px;padding:0}
+.gf-sw{margin:0!important;cursor:pointer;position:relative}
+.gf-sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.gf-sw span{display:block;width:28px;height:28px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.gf-sw input:checked+span{outline:2.5px solid #3B342A;outline-offset:2px}
+.gf-sw input:focus-visible+span{outline:2.5px solid #8a9ba8;outline-offset:2px}
+#giftForm .gf-msg{display:block;min-height:1.5em;margin:4px 0 10px;font-size:12px;color:#8a5a45}
+#giftForm .ask-btns{display:flex;gap:8px}
+#giftForm button{font-family:inherit;font-size:14px;padding:10px 18px;border-radius:999px;cursor:pointer;border:1px solid #bfb29a;background:transparent;color:#4a3f32}
+#giftForm .ask-yes{background:#3B342A;color:#f3ede1;border-color:#3B342A}
+#giftForm button:disabled{opacity:.55;cursor:default}
+#giftForm button:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
+#giftForm .gf-note{margin:12px 0 0;font-size:11px;color:#8a7d69}
+@media (max-width:520px){ #giftForm{place-items:end center;padding:0} #giftForm form{border-radius:20px 20px 0 0;max-height:92dvh} }
+/* 손님 꽃: 은은한 빛 테두리로 내 책 꽃과 구분 */
+.bflower.guest{filter:drop-shadow(0 0 5px rgba(255,246,214,.95))}
+.bflower.guest:hover,.bflower.guest:focus-visible{filter:brightness(1.12) drop-shadow(0 0 8px rgba(255,236,190,1))}
+.dgift{margin:-8px 0 28px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+/* 나도 밑줄: 누른 사람이 많을수록 문장 아래 연필 밑줄이 진해짐(--ul 0~1) */
+.q .qt{font-style:normal;background:linear-gradient(transparent 82%,rgba(243,214,140,calc(var(--ul,0)*.6)) 82%,rgba(243,214,140,calc(var(--ul,0)*.6)) 94%,transparent 94%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.q-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ul-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;padding:5px 12px 5px 9px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(243,236,220,.35);background:transparent;color:var(--muted)}
+.ul-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ul-btn b{font-weight:700;min-width:0}
+.ul-btn[aria-pressed="true"]{color:#f3d68c;border-color:rgba(243,214,140,.7);background:rgba(243,214,140,.12)}
+.ul-btn:hover{border-color:rgba(243,236,220,.7)}
+.ul-btn:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
+.q.ul-pop p{animation:ulpop .7s ease}
+@keyframes ulpop{40%{text-shadow:0 0 22px rgba(243,214,140,.55)}}
+@media (prefers-reduced-motion:reduce){ .q.ul-pop p{animation:none} }
