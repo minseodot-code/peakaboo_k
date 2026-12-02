@@ -26,6 +26,17 @@ async function loadGuests(){
     GUESTS=Array.isArray(o.g)?o.g:[]; LIKES=o.l&&typeof o.l==='object'?o.l:{};
   } catch(e){}
 }
+/* 주인 화면: 지난번 이후 새로 온 선물이 있으면 알려 줌 (이 기기에서 마지막으로 본 선물 시각 'peakaboo-giftseen') */
+function noticeNewGifts(){
+  if (VIEW || !GUESTS.length) return;
+  let seen=0; try { seen=+localStorage.getItem('peakaboo-giftseen')||0; } catch(e){}
+  const fresh=GUESTS.filter(g=>g.t>seen);
+  try { localStorage.setItem('peakaboo-giftseen', String(Math.max(...GUESTS.map(g=>g.t)))); } catch(e){}
+  if (!fresh.length) return;
+  const names=[...new Set(fresh.map(g=>g.name))];
+  setTimeout(()=>flash(`새 선물 꽃 ${fresh.length}송이가 피었어요 · ${names.slice(0,3).join(', ')}${names.length>3?' 외':''}님이 보냈어요`, 4500), 2600);
+  document.querySelectorAll('.bflower.guest').forEach(el=>{ if (fresh.some(g=>g.id===el.dataset.g)){ el.classList.add('blooming'); setTimeout(()=>el.classList.remove('blooming'),1700/SPD); } });
+}
 function guestBook(g){
   return {guest:true, gid:g.id, id:'g~'+g.id, title:g.title, author:g.author||'', by:g.name, color:g.color, t:g.t,
           quotes:[{t:g.quote, p:g.page||''}]};
