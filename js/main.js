@@ -85,9 +85,10 @@ const gardenEl=document.createElement('div'); gardenEl.id='garden';
 function hash(str){ let h=2166136261; for (const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
 function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i])); }
 function spotFor(slug){
-  const r=rng(hash(slug)); let x,z,t=0;
+  const r=rng(hash(slug)), guest=slug.startsWith('g~'); let x,z,t=0;
   do { x=-300+r()*860; z=-650+r()*820; t++; }
-  while (t<20 && (Math.hypot(x-PILE.x,z-PILE.z)<220 || Math.hypot(x-SEAT.x,z-SEAT.z)<130));
+  while (t<40 && (Math.hypot(x-PILE.x,z-PILE.z)<220 || Math.hypot(x-SEAT.x,z-SEAT.z)<130
+    || (guest && (z>-280 || x<-190 || x>470))));   // 손님 꽃은 가운데 띠에: 맨 앞·책장 옆은 안쪽으로 조금만 들어가도 화면 밖으로 빠져 안 보임
   return {x,z,type:flowerType(slug),h:Math.round(100+r()*45),tilt:(r()*8-4).toFixed(1)};
 }
 /* 꽃 모양은 책 제목만으로 정함 (archive.js 도 같은 계산을 씀) */
@@ -473,7 +474,8 @@ function stopMove(){ if (mover){ const r=mover.res; mover=null; vel=0; r(); } }
 function fitRoom(){ KS=+Math.min(innerWidth/1280, innerHeight/760).toFixed(3); document.documentElement.style.setProperty('--k', KS); if (typeof place==='function' && fox.style.transform) place(x,z); }
 function showHint(){ hint.classList.add('show'); }
 function hideHint(){ hint.classList.remove('show'); }
-function flash(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1800); }
+let flashTimer=0;
+function flash(msg, ms=1800){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(flashTimer); flashTimer=setTimeout(()=>toast.classList.remove('show'),ms); }
 
 /* 책장: 끝없이 이어지는 세그먼트 */
 const segs = new Map(); const goneSet = new Set();
@@ -1300,7 +1302,7 @@ function revealScene(){
     c.classList.add('up'); setTimeout(()=>{ c.remove(); res(); }, 750);
   })));
 }
-function start(){ stage.insertBefore(farCv, stage.firstChild); sizeFar(); addEventListener('resize', sizeFar); if (held.parentNode!==bob) bob.appendChild(held); if (fox.parentNode!==stage) stage.appendChild(fox); fitRoom(); Promise.all([loadBooks(), preloadFox(), preloadScene(), viewReady.then(v=>{ viewData=v; }), typeof loadGuests==='function'?loadGuests():null]).then(()=>{ document.getElementById('world').appendChild(gardenEl); document.getElementById('world').appendChild(pileEl); loadPile(); renderPile(); renderGarden(); if (VIEW) setupViewMode(); applyCam(); drawFar(); revealScene().then(()=>foxRest()); intro(); loadDebug(); }); }
+function start(){ stage.insertBefore(farCv, stage.firstChild); sizeFar(); addEventListener('resize', sizeFar); if (held.parentNode!==bob) bob.appendChild(held); if (fox.parentNode!==stage) stage.appendChild(fox); fitRoom(); Promise.all([loadBooks(), preloadFox(), preloadScene(), viewReady.then(v=>{ viewData=v; }), typeof loadGuests==='function'?loadGuests():null]).then(()=>{ document.getElementById('world').appendChild(gardenEl); document.getElementById('world').appendChild(pileEl); loadPile(); renderPile(); renderGarden(); if (VIEW) setupViewMode(); applyCam(); drawFar(); revealScene().then(()=>{ foxRest(); if (typeof noticeNewGifts==='function') noticeNewGifts(); }); intro(); loadDebug(); }); }
 /* #debug 일 때만 조정 패널 스크립트를 불러옴 (없으면 패널 코드 자체가 로드되지 않음) */
 function loadDebug(){
   if (location.hash!=='#debug') return;
