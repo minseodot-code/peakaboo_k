@@ -52,7 +52,7 @@ footer button:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
 /* 보기 전용: 내가 남긴 것 */
 #mine{margin:0 0 48px;padding:22px 22px 8px;border-radius:18px;background:rgba(250,245,233,.55);border:1px dashed rgba(91,67,48,.3)}
 #mine h2{font-family:'UnDinaru',sans-serif;font-size:22px;margin:0 0 4px}
-#mine .mine-sub,#mineEmpty{color:#7a6e5c;font-size:13px;margin:0 0 18px;line-height:1.6}
+#mine .mine-sub,#mineEmpty,#gifts .mine-sub{color:#7a6e5c;font-size:13px;margin:0 0 18px;line-height:1.6}
 #mine h3{font-family:'UnDinaru',sans-serif;font-size:16px;margin:6px 0 12px}
 #mine h3 span{font-size:12px;color:#9a8c76;margin-left:4px;font-weight:400}
 #myGiftsBox{margin-bottom:24px}
@@ -68,3 +68,10 @@ footer button:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
   background:linear-gradient(transparent 80%,rgba(230,190,100,.45) 80%,rgba(230,190,100,.45) 94%,transparent 94%);
   -webkit-box-decoration-break:clone;box-decoration-break:clone;display:inline}
 #myLikes small{display:block;margin-top:6px;color:#9a8c76;font-size:12px}
+
+/* 주인: 받은 선물 */
+#gifts{margin:0 0 48px;padding:22px 22px 8px;border-radius:18px;background:rgba(250,245,233,.55);border:1px dashed rgba(91,67,48,.3);scroll-margin-top:24px}
+#gifts h2{font-family:'UnDinaru',sans-serif;font-size:22px;margin:0 0 4px}
+#gifts h2 span{font-size:13px;color:#9a8c76;font-weight:400;margin-left:4px}
+#giftList{margin-bottom:18px}
+.txt .new{align-self:flex-start;font-size:11px;padding:2px 8px;border-radius:999px;background:#c0705a;color:#fbf4e6;margin-bottom:2px}

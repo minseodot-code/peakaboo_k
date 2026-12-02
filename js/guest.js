@@ -25,9 +25,11 @@ async function loadGuests(){
     if (!r.ok) return; const o=await r.json();
     GUESTS=Array.isArray(o.g)?o.g:[]; LIKES=o.l&&typeof o.l==='object'?o.l:{};
   } catch(e){}
+  updateGiftsBadge();
 }
 /* 주인 화면: 지난번 이후 새로 온 선물이 있으면 알려 줌 (이 기기에서 마지막으로 본 선물 시각 'peakaboo-giftseen') */
 function noticeNewGifts(){
+  updateGiftsBadge();
   if (VIEW || !GUESTS.length) return;
   let seen=0; try { seen=+localStorage.getItem('peakaboo-giftseen')||0; } catch(e){}
   const fresh=GUESTS.filter(g=>g.t>seen);
@@ -106,6 +108,15 @@ const giftBtn=document.getElementById('gift'), giftForm=document.getElementById(
 const GIFT_COLORS=['#8FA2B3','#C9A46A','#C79A8E','#A4AE92','#9C7C5E','#7F9894','#B48478','#D6BF95'];
 giftForm.querySelector('.gf-colors').insertAdjacentHTML('beforeend', GIFT_COLORS.map((c,k)=>
   `<label class="gf-sw" style="--sw:${c}"><input type="radio" name="color" value="${c}"${k?'':' checked'} aria-label="책 색 ${k+1}"><span></span></label>`).join(''));
+/* 주인 화면: '받은 선물 모아 보기' 버튼 (모음 페이지 #gifts). 모음 페이지에서 마지막으로 본 뒤 새로 온 선물 수를 배지로 ('peakaboo-giftsread') */
+function updateGiftsBadge(){
+  const btn=document.getElementById('toGifts'); if (!btn || VIEW) return;
+  btn.hidden=!GUESTS.length;
+  let read=0; try { read=+localStorage.getItem('peakaboo-giftsread')||0; } catch(e){}
+  const n=GUESTS.filter(g=>g.t>read).length, b=btn.querySelector('.badge');
+  b.hidden=!n; b.textContent=n>9?'9+':String(n);
+  btn.setAttribute('aria-label', n?`받은 선물 모아 보기 (새 선물 ${n}개)`:'받은 선물 모아 보기');
+}
 if (VIEW){ giftBtn.hidden=false; const tip=document.querySelector('#toArchive .tip'); if (tip) tip.textContent='먹은 책 · 내가 남긴 것 보기'; }
 function openGift(){
   gfMsg.textContent=''; giftForm.hidden=false; document.body.classList.add('gifting'); giftBtn.setAttribute('aria-expanded','true');
