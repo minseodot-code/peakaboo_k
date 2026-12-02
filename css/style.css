@@ -458,3 +458,8 @@ body.view-only #spineHL{display:none}
 .q.ul-pop p{animation:ulpop .7s ease}
 @keyframes ulpop{40%{text-shadow:0 0 22px rgba(243,214,140,.55)}}
 @media (prefers-reduced-motion:reduce){ .q.ul-pop p{animation:none} }
+
+/* 주인 화면: 받은 선물 버튼의 새 선물 수 */
+.tool .badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:999px;
+  background:#c0705a;color:#fbf4e6;font:700 11px/19px 'UnDinaru',sans-serif;text-align:center;box-shadow:0 0 0 2px #f3ede1}
+.tool .badge[hidden]{display:none}

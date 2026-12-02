@@ -84,13 +84,50 @@ async function main(){
     }).join('');
   }
   $('#clear').hidden=V || !(rows.length||bqs.length);
-  if (V) renderMine(V);
+  if (V) renderMine(V); else renderGifts();
   if (V){ document.querySelector('.back').href=viewHome(); document.title='여우가 먹은 책 · 보기 전용'; if (!rows.length) $('#sum').textContent='아직 여우가 먹은 책이 없어요.'; }
 }
 /* 보기 전용: '내가 남긴 것' = 이 브라우저에서 선물한 책(peakaboo-mygifts) + 밑줄 그은 문장(peakaboo-liked-info). 서버의 손님 책·밑줄 수와 맞춰 보여줌
    선물한 책은 여기서 지울 수 있음(서버가 선물한 브라우저인지 확인) */
 function visitorId(){ try { return localStorage.getItem('peakaboo-visitor')||''; } catch(e){ return ''; } }
 function readObj(k,d){ try { const v=JSON.parse(localStorage.getItem(k)||d); return v&&typeof v==='object'?v:JSON.parse(d); } catch(e){ return JSON.parse(d); } }
+/* 주인 화면: 받은 선물 (방문자가 여우에게 선물한 책 전부, 최근 것부터). 주인 기기면 지우기 */
+function ownerTok(){ try { return localStorage.getItem('peakaboo-owner')||''; } catch(e){ return ''; } }
+async function renderGifts(){
+  let G={g:[],l:{}};
+  try { const r=await fetch('/api/garden?do=guests',{cache:'no-store'}); if (r.ok) G=await r.json(); } catch(e){ return; }
+  const list=(G.g||[]).slice().sort((a,b)=>b.t-a.t);
+  let read=0; try { read=+localStorage.getItem('peakaboo-giftsread')||0; } catch(e){}
+  const sec=$('#gifts');
+  sec.hidden=!list.length && location.hash!=='#gifts';
+  $('#giftsN').textContent=list.length?list.length+'권':'';
+  const canDel=(()=>{ try { return localStorage.getItem('peakaboo-owned')==='1'; } catch(e){ return false; } })();
+  $('#giftList').innerHTML = list.length ? list.map(g=>{
+    const sl='g~'+g.id, n=(G.l||{})[sl+'#'+hash(String(g.quote)).toString(36)]||0;
+    return `<div class="card mine" style="--c:${esc(g.color)}">
+      <a class="cover" href="./#book-${encodeURIComponent(sl)}" aria-label="${esc(g.title)} 꿈 보기"></a>
+      <span class="flw">${flowerHTML(sl,g.color,92)}</span>
+      <span class="txt">
+        ${g.t>read?'<span class="new">새 선물</span>':''}
+        <strong>${esc(g.title)}</strong>
+        <em>${esc(g.author||'')}</em>
+        <q>${esc(g.quote)}</q>
+        <small>${esc(g.name)}님 · ${dateFmt.format(g.t)}${g.page?' · '+esc(/^\d+$/.test(g.page)?'p. '+g.page:g.page):''}${n?` · 나도 밑줄 ${n}`:''}</small>
+        ${canDel?`<button type="button" class="link del" data-id="${esc(g.id)}">이 선물 지우기</button>`:''}
+      </span></div>`;
+  }).join('') : '<p class="mine-sub">아직 받은 선물이 없어요. 보기 전용 링크를 친구에게 보내 보세요.</p>';
+  if (list.length) try { localStorage.setItem('peakaboo-giftsread', String(list[0].t)); } catch(e){}
+  $('#giftList').querySelectorAll('.del').forEach(btn=>btn.addEventListener('click', async ()=>{
+    if (btn.dataset.armed!=='1'){ btn.dataset.armed='1'; btn.textContent='정말 지울까요? 한 번 더 누르면 언덕의 꽃도 사라져요'; return; }
+    btn.disabled=true;
+    try {
+      const r=await fetch('/api/garden?do=delgift',{method:'POST',headers:{'Content-Type':'application/json','x-garden-owner':ownerTok()},body:JSON.stringify({id:btn.dataset.id})});
+      if (!r.ok) throw 0;
+      renderGifts();
+    } catch(e){ btn.disabled=false; btn.dataset.armed='1'; btn.textContent='지우지 못했어요 · 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요'; }
+  }));
+  if (location.hash==='#gifts' && !sec.hidden) sec.scrollIntoView({block:'start'});
+}
 async function renderMine(V){
   let G={g:[],l:{}};
   try { const r=await fetch('/api/garden?do=guests',{cache:'no-store'}); if (r.ok) G=await r.json(); } catch(e){}
