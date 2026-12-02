@@ -7,6 +7,10 @@
    - 주인 기기에서 손님 책 꿈을 열면 '이 선물 지우기' */
 let GUESTS=[], LIKES={}, guestToBloom=null;
 const LIKED_STORE='peakaboo-liked', VISITOR_STORE='peakaboo-visitor', GIFTNAME_STORE='peakaboo-giftname';
+/* 내가 남긴 것 (모음 페이지 '내가 남긴 것'이 읽음): 내가 선물한 책 [{id,t}], 내가 밑줄 그은 문장 {키:{s:이름표, b:책 이름, a:작가, t:문장, at:시각}} */
+const MYGIFTS_STORE='peakaboo-mygifts', LIKEDINFO_STORE='peakaboo-liked-info';
+function rememberGift(g){ try { const a=JSON.parse(localStorage.getItem(MYGIFTS_STORE)||'[]'); a.push({id:g.id,t:g.t}); localStorage.setItem(MYGIFTS_STORE,JSON.stringify(a.slice(-500))); } catch(e){} }
+function rememberLike(k, info){ try { const m=JSON.parse(localStorage.getItem(LIKEDINFO_STORE)||'{}'); if (info) m[k]=info; else delete m[k]; localStorage.setItem(LIKEDINFO_STORE,JSON.stringify(m)); } catch(e){} }
 function visitorId(){
   try { let v=localStorage.getItem(VISITOR_STORE);
     if (!v){ v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))+Math.random().toString(36).slice(2); localStorage.setItem(VISITOR_STORE,v); }
@@ -59,15 +63,19 @@ async function toggleLike(btn){
   const show=n=>{ LIKES[k]=n; btn.querySelector('b').textContent=n||''; btn.setAttribute('aria-pressed',String(s.has(k)));
     btn.setAttribute('aria-label',`나도 여기 밑줄 (지금 ${n}명)`); if (q) q.style.setProperty('--ul', n?Math.min(1,.32+.13*n).toFixed(2):0); };
   on ? s.add(k) : s.delete(k); saveLiked(s); show(Math.max(0,(LIKES[k]||0)+(on?1:-1)));   // 먼저 보여주고
+  const qt=q && q.querySelector('.qt');
+  rememberLike(k, on && likeBook ? {s:bookSlug(likeBook), b:likeBook.title, a:likeBook.author||'', by:likeBook.by||'', t:qt?qt.textContent:'', at:Date.now()} : null);
   if (on && q){ q.classList.remove('ul-pop'); void q.offsetWidth; q.classList.add('ul-pop'); }
   try {
     const r=await fetch('/api/garden?do=like',{method:'POST',headers:{'Content-Type':'application/json','x-garden-visitor':visitorId()},body:JSON.stringify({k,on})});
     if (r.ok){ const o=await r.json(); show(+o.n||0); }
-    else { on ? s.delete(k) : s.add(k); saveLiked(s); show(Math.max(0,(LIKES[k]||0)+(on?-1:1))); flash(r.status===429?'잠시 뒤에 다시 눌러 주세요':'밑줄을 남기지 못했어요'); }
+    else { on ? s.delete(k) : s.add(k); saveLiked(s); if (on) rememberLike(k,null); show(Math.max(0,(LIKES[k]||0)+(on?-1:1))); flash(r.status===429?'잠시 뒤에 다시 눌러 주세요':'밑줄을 남기지 못했어요'); }
   } catch(e){ flash('밑줄을 남기지 못했어요'); }
   likeBusy.delete(k);
 }
+let likeBook=null;   // 지금 꿈의 책 (밑줄 그은 문장을 '내가 남긴 것'에 적어 둘 때 씀)
 function bindGuestDream(b){
+  likeBook=b;
   dreamInner.querySelectorAll('.ul-btn').forEach(btn=>btn.addEventListener('click', ()=>toggleLike(btn)));
   const del=dreamInner.querySelector('#delGift');
   if (del) del.addEventListener('click', async ()=>{
@@ -87,7 +95,7 @@ const giftBtn=document.getElementById('gift'), giftForm=document.getElementById(
 const GIFT_COLORS=['#8FA2B3','#C9A46A','#C79A8E','#A4AE92','#9C7C5E','#7F9894','#B48478','#D6BF95'];
 giftForm.querySelector('.gf-colors').insertAdjacentHTML('beforeend', GIFT_COLORS.map((c,k)=>
   `<label class="gf-sw" style="--sw:${c}"><input type="radio" name="color" value="${c}"${k?'':' checked'} aria-label="책 색 ${k+1}"><span></span></label>`).join(''));
-if (VIEW) giftBtn.hidden=false;
+if (VIEW){ giftBtn.hidden=false; const tip=document.querySelector('#toArchive .tip'); if (tip) tip.textContent='먹은 책 · 내가 남긴 것 보기'; }
 function openGift(){
   gfMsg.textContent=''; giftForm.hidden=false; document.body.classList.add('gifting'); giftBtn.setAttribute('aria-expanded','true');
   try { const n=localStorage.getItem(GIFTNAME_STORE); if (n && !gf.name.value) gf.name.value=n; } catch(e){}
@@ -107,10 +115,11 @@ gf.addEventListener('submit', async e=>{
   if (!body.name){ gfMsg.textContent='이름(닉네임)을 적어 주세요'; gf.name.focus(); return; }
   const sb=gf.querySelector('button[type=submit]'); sb.disabled=true; gfMsg.textContent='여우에게 건네는 중…';
   try {
-    const r=await fetch('/api/garden?do=gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const r=await fetch('/api/garden?do=gift',{method:'POST',headers:{'Content-Type':'application/json','x-garden-visitor':visitorId()},body:JSON.stringify(body)});
     const o=await r.json().catch(()=>({}));
     if (!r.ok){ gfMsg.textContent = r.status===429 ? '선물은 한 시간에 여섯 권까지예요. 조금 뒤에 다시 해 주세요' : r.status===507 ? '언덕이 꽃으로 가득 찼어요' : r.status===503 ? '아직 꽃밭 저장소가 연결되지 않았어요' : '선물하지 못했어요. 잠시 뒤 다시 해 주세요'; sb.disabled=false; return; }
     try { localStorage.setItem(GIFTNAME_STORE, body.name); } catch(e){}
+    rememberGift(o.gift);
     sb.disabled=false; gf.reset(); gf.querySelector('input[name=color]').checked=true; closeGift();
     receiveGift(o.gift);
   } catch(err){ gfMsg.textContent='선물하지 못했어요. 인터넷 연결을 확인해 주세요'; sb.disabled=false; }
@@ -148,6 +157,6 @@ function afterGuestWake(){
   if (!GUESTS.some(x=>x.id===g.id)) GUESTS.push(g);
   const el=guestFlower(guestBook(g)); gardenEl.appendChild(el); placeGarden();
   el.classList.add('blooming'); setTimeout(()=>el.classList.remove('blooming'), 1700/SPD);
-  flash(`${g.name}님의 꽃이 언덕에 피었어요`);
+  flash(`${g.name}님의 꽃이 언덕에 피었어요 · 내가 남긴 것은 책 버튼에서 모아 볼 수 있어요`);
   if (VIEW) hint.textContent = matchMedia('(pointer:coarse)').matches ? '꽃을 누르면 그 책의 꿈을 꿔요 · 오른쪽 선물 버튼으로 여우에게 책을 선물해요' : '커서를 움직이면 여우가 따라와요 · 꽃을 누르면 그 책의 꿈을 꿔요 · 오른쪽 선물 버튼으로 여우에게 책을 선물해요';
 }

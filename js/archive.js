@@ -84,7 +84,49 @@ async function main(){
     }).join('');
   }
   $('#clear').hidden=V || !(rows.length||bqs.length);
+  if (V) renderMine(V);
   if (V){ document.querySelector('.back').href=viewHome(); document.title='여우가 먹은 책 · 보기 전용'; if (!rows.length) $('#sum').textContent='아직 여우가 먹은 책이 없어요.'; }
+}
+/* 보기 전용: '내가 남긴 것' = 이 브라우저에서 선물한 책(peakaboo-mygifts) + 밑줄 그은 문장(peakaboo-liked-info). 서버의 손님 책·밑줄 수와 맞춰 보여줌
+   선물한 책은 여기서 지울 수 있음(서버가 선물한 브라우저인지 확인) */
+function visitorId(){ try { return localStorage.getItem('peakaboo-visitor')||''; } catch(e){ return ''; } }
+function readObj(k,d){ try { const v=JSON.parse(localStorage.getItem(k)||d); return v&&typeof v==='object'?v:JSON.parse(d); } catch(e){ return JSON.parse(d); } }
+async function renderMine(V){
+  let G={g:[],l:{}};
+  try { const r=await fetch('/api/garden?do=guests',{cache:'no-store'}); if (r.ok) G=await r.json(); } catch(e){}
+  const live=new Map((G.g||[]).map(g=>[g.id,g]));
+  const mine=readObj('peakaboo-mygifts','[]').filter(x=>live.has(x.id)).sort((a,b)=>b.t-a.t).map(x=>live.get(x.id));
+  const likes=Object.entries(readObj('peakaboo-liked-info','{}')).filter(([k,v])=>v&&v.t).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  $('#mine').hidden=false;
+  $('#myGiftsBox').hidden=!mine.length; $('#myLikesBox').hidden=!likes.length; $('#mineEmpty').hidden=!!(mine.length||likes.length);
+  $('#myGiftsN').textContent=mine.length?mine.length+'권':''; $('#myLikesN').textContent=likes.length?likes.length+'개':'';
+  $('#myGifts').innerHTML=mine.map(g=>{
+    const sl='g~'+g.id, n=(G.l||{})[sl+'#'+hash(String(g.quote)).toString(36)]||0;
+    return `<div class="card mine" style="--c:${esc(g.color)}">
+      <a class="cover" href="${viewHome()}#book-${encodeURIComponent(sl)}" aria-label="${esc(g.title)} 꿈 보기"></a>
+      <span class="flw">${flowerHTML(sl,g.color,92)}</span>
+      <span class="txt">
+        <strong>${esc(g.title)}</strong>
+        <em>${esc(g.author||'')}</em>
+        <q>${esc(g.quote)}</q>
+        <small>${dateFmt.format(g.t)}에 선물 · ${esc(g.name)}${n?` · 나도 밑줄 ${n}`:''}</small>
+        <button type="button" class="link del" data-id="${esc(g.id)}">이 선물 지우기</button>
+      </span></div>`;
+  }).join('');
+  $('#myLikes').innerHTML=likes.map(([k,v])=>{
+    const n=(G.l||{})[k]||0;
+    return `<li><a href="${viewHome()}#book-${encodeURIComponent(v.s)}"><q>${esc(v.t)}</q>
+      <small>${esc(v.b)}${v.a?' · '+esc(v.a):''}${v.by?` · ${esc(v.by)}님의 선물`:''}${n?` · ${n}명이 밑줄`:''}</small></a></li>`;
+  }).join('');
+  $('#myGifts').querySelectorAll('.del').forEach(btn=>btn.addEventListener('click', async ()=>{
+    if (btn.dataset.armed!=='1'){ btn.dataset.armed='1'; btn.textContent='정말 지울까요? 한 번 더 누르면 언덕의 꽃도 사라져요'; return; }
+    btn.disabled=true;
+    try {
+      const r=await fetch('/api/garden?do=delgift',{method:'POST',headers:{'Content-Type':'application/json','x-garden-visitor':visitorId()},body:JSON.stringify({id:btn.dataset.id})});
+      if (!r.ok) throw 0;
+      renderMine(V);
+    } catch(e){ btn.disabled=false; btn.textContent='지우지 못했어요 · 다시 눌러 주세요'; btn.dataset.armed='1'; }
+  }));
 }
 $('#clearAsk').addEventListener('click',()=>{ $('#clearAsk').hidden=true; $('#clearConfirm').hidden=false; $('#clearNo').focus(); });
 $('#clearNo').addEventListener('click',()=>{ $('#clearConfirm').hidden=true; $('#clearAsk').hidden=false; $('#clearAsk').focus(); });

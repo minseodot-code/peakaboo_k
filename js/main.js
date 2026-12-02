@@ -896,7 +896,7 @@ function bookFromHash(){
 }
 function setDreamHash(b){
   if (location.hash==='#debug' || BOOKS===NO_BOOKS || b.draft) return;   // 조정 패널을 보는 중이면 주소를 건드리지 않음
-  history.replaceState(null,'','#book-'+encodeURIComponent(bookSlug(b)));
+  history.replaceState(null,'',location.pathname+location.search+'#book-'+encodeURIComponent(bookSlug(b)));   // <base href="/"> 때문에 '#…'만 쓰면 /view 가 / 로 바뀜
 }
 function clearDreamHash(){
   if (location.hash.startsWith('#book-')) history.replaceState(null,'',location.pathname+location.search);

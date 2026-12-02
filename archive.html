@@ -18,6 +18,19 @@
     <h1>여우가 먹은 책</h1>
     <p id="sum">기록을 불러오는 중이에요</p>
   </header>
+  <section id="mine" aria-labelledby="hMine" hidden>
+    <h2 id="hMine">내가 남긴 것</h2>
+    <p class="mine-sub">이 브라우저에서 여우에게 선물한 책과 밑줄 그은 문장이에요.</p>
+    <div id="myGiftsBox" hidden>
+      <h3>내가 선물한 책 <span id="myGiftsN"></span></h3>
+      <div id="myGifts" class="grid"></div>
+    </div>
+    <div id="myLikesBox" hidden>
+      <h3>내가 밑줄 그은 문장 <span id="myLikesN"></span></h3>
+      <ul id="myLikes"></ul>
+    </div>
+    <p id="mineEmpty" hidden>아직 남긴 것이 없어요. 언덕으로 돌아가 선물 버튼으로 여우에게 책을 선물하거나, 꿈속 문장에 '나도 밑줄'을 눌러 보세요.</p>
+  </section>
   <div class="search" id="searchBox" hidden>
     <label for="q" class="sr">기록 검색</label>
     <input id="q" type="search" placeholder="책 이름, 작가, 구절, 메모에서 찾기" autocomplete="off" enterkeyhint="search">
