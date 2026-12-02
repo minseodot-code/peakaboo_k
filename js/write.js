@@ -33,6 +33,17 @@ function commitBooks(list, keep){
   return true;
 }
 
+/* 다른 기기에서 받아온 꽃밭으로 다시 그림 (js/share.js). check=true면 지금 다시 그려도 되는지만 알려줌 */
+function refreshFromStorage(check){
+  const ok=typeof mode!=='undefined' && mode==='idle' && !editingBook;
+  if (check || !ok) return ok;
+  BOOKS=readMyBooks()||[]; eatenBooks.clear(); lastDreamBook=null;
+  for (const id of [...goneSet]) if (id.startsWith('0-')) goneSet.delete(id);
+  const s0=segs.get(0); if (s0){ s0.remove(); segs.delete(0); }
+  loadPile(); renderPile(); renderGarden(); ensureSegs(); placePile();
+  return true;
+}
+
 /* ---------- 꿈 페이지 쓰기 화면 ---------- */
 function quoteRow(q={t:'',p:''}){
   const row=document.createElement('div'); row.className='ed-q';
