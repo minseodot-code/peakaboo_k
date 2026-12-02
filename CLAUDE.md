@@ -18,6 +18,8 @@
 
 - 글꼴: 은디나루 하나만 씀(`assets/fonts/undinaru-v1.woff2`, 굵게 `undinaru-bold-v1.woff2`, 출처·조건은 `assets/fonts/README.md`). @font-face는 css/style.css·css/archive.css 맨 위, 두 html에서 preload. 외부 글꼴(구글 폰트 등) 링크를 다시 넣지 말 것
 
+- 방문 통계: Vercel Web Analytics. 두 html의 </head> 앞 스크립트 두 줄(`/_vercel/insights/script.js`, npm 설치 없음). Vercel 대시보드 Analytics 탭에서 켜져 있어야 동작
+
 빌드 도구 없는 정적 사이트. 라이브러리 추가 없이 순수 HTML/CSS/JS로 유지할 것.
 
 ## 동작 흐름 (js/main.js)
