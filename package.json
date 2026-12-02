@@ -1,0 +1,15 @@
+{
+  "name": "peakaboo_k",
+  "version": "1.0.0",
+  "description": "어두운 서재에서 티벳여우가 책을 꺼내 먹고 잠들면, 그 책의 밑줄 친 구절이 꿈속에서 펼쳐지는 독서 아카이브",
+  "type": "module",
+  "scripts": {
+    "serve": "npx serve ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@vercel/analytics": "^1.4.1"
+  }
+}
