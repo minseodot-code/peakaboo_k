@@ -83,11 +83,12 @@ function placePile(){
 const FLOWERS=[{"f": "f1", "ar": 0.493}, {"f": "f2", "ar": 0.31}, {"f": "f3", "ar": 0.403}, {"f": "f4", "ar": 0.303}, {"f": "f5", "ar": 0.923}, {"f": "f6", "ar": 0.573}, {"f": "f7", "ar": 0.863}, {"f": "f8", "ar": 0.43}, {"f": "f9", "ar": 0.947}];
 const gardenEl=document.createElement('div'); gardenEl.id='garden';
 function hash(str){ let h=2166136261; for (const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
-function flowerSpot(i){
-  const r=rng(hash(bookSlug(BOOKS[i]))); let x,z,t=0;
+function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i])); }
+function spotFor(slug){
+  const r=rng(hash(slug)); let x,z,t=0;
   do { x=-300+r()*860; z=-650+r()*820; t++; }
   while (t<20 && (Math.hypot(x-PILE.x,z-PILE.z)<220 || Math.hypot(x-SEAT.x,z-SEAT.z)<130));
-  return {x,z,type:flowerType(bookSlug(BOOKS[i])),h:Math.round(100+r()*45),tilt:(r()*8-4).toFixed(1)};
+  return {x,z,type:flowerType(slug),h:Math.round(100+r()*45),tilt:(r()*8-4).toFixed(1)};
 }
 /* 꽃 모양은 책 제목만으로 정함 (archive.js 도 같은 계산을 씀) */
 function flowerType(slug){ return FLOWERS[hash(slug+'#flower')%FLOWERS.length]; }
@@ -102,12 +103,17 @@ function bloomColor(css){
   return `hsl(${hu.toFixed(0)} ${Math.round(Math.min(.7,Math.max(.5,s*1.8))*100)}% ${Math.round(Math.min(.6,Math.max(.5,l))*100)}%)`;
 }
 function makeFlower(i){
-  const sp=flowerSpot(i), b=BOOKS[i], w=Math.round(sp.h*sp.type.ar);
-  const el=document.createElement('button'); el.type='button'; el.className='bflower'; el.dataset.b=i; el.title=b.title;
-  el.setAttribute('aria-label',`${b.title} 꽃: 다시 꿈꾸기`);
+  const el=flowerEl(BOOKS[i], bookSlug(BOOKS[i]), bookColor(BOOKS[i])||PALETTE[(i*5)%PALETTE.length]);
+  el.dataset.b=i; el.setAttribute('aria-label',`${BOOKS[i].title} 꽃: 다시 꿈꾸기`);
+  return el;
+}
+/* 꽃 한 송이 (내 책 꽃·손님 꽃 공통): 자리·모양은 이름표(slug)로 정해짐 */
+function flowerEl(b, slug, color){
+  const sp=spotFor(slug), w=Math.round(sp.h*sp.type.ar);
+  const el=document.createElement('button'); el.type='button'; el.className='bflower'; el.title=b.title;
   el.style.width=w+'px'; el.style.height=sp.h+'px';
   el.style.backgroundImage=`url(assets/flowers/${sp.type.f}.webp)`;
-  el.style.setProperty('--c', bloomColor(bookColor(b)||PALETTE[(i*5)%PALETTE.length]));
+  el.style.setProperty('--c', bloomColor(color));
   el.dataset.x=sp.x; el.dataset.z=sp.z; el.dataset.tilt=sp.tilt;
   const tint=document.createElement('i'); const mu=`url(assets/flowers/${sp.type.f}m.webp)`;
   tint.style.webkitMaskImage=mu; tint.style.maskImage=mu; el.appendChild(tint);   // 꽃잎 모양대로 책 색을 입힘
@@ -120,12 +126,12 @@ function placeGarden(){
     el.style.transform=`translate3d(${(+el.dataset.x-w/2).toFixed(1)}px,${(FLOOR-h).toFixed(1)}px,${z.toFixed(1)}px) rotate(${el.dataset.tilt}deg)`;
   }
 }
-function renderGarden(){ gardenEl.innerHTML=''; for (const i of pile) gardenEl.appendChild(makeFlower(i)); placeGarden(); }
+function renderGarden(){ gardenEl.innerHTML=''; for (const i of pile) gardenEl.appendChild(makeFlower(i)); if (typeof renderGuestFlowers==='function') renderGuestFlowers(); placeGarden(); }
 function bloomFlower(i){
   const el=makeFlower(i); gardenEl.appendChild(el); placeGarden();
   el.classList.add('blooming'); setTimeout(()=>el.classList.remove('blooming'), 1700/SPD);
 }
-gardenEl.addEventListener('click', e=>{ const f=e.target.closest('.bflower'); if (f) dreamAgain(+f.dataset.b); });
+gardenEl.addEventListener('click', e=>{ const f=e.target.closest('.bflower'); if (!f) return; if (f.dataset.g) dreamGuest(f.dataset.g); else dreamAgain(+f.dataset.b); });
 /* 손으로 그린 책 그림(assets/book): 날아가는 책은 여러 방향 그림(fly_a 옆 → fly_b 비스듬히 → fly_c 표지 / lay 눕힌 책)을
    차례로 겹쳐 바꿔 보여줌. 그림은 밝은 무색 표지라 표지 모양 마스크(…m.webp)로 책 색을 곱해 입힘 */
 const LAY_AR=246/340;   // 눕힌 책 그림 세로/가로
@@ -167,13 +173,13 @@ async function addToPile(i){
   el.animate([{transform:'translateX(var(--off)) translateY(-6px) rotate(var(--rot))'},{transform:'translateX(var(--off)) rotate(var(--rot))'}],{duration:260,easing:'cubic-bezier(.3,1.6,.6,1)'});
 }
 /* 더미의 책을 누르면: 여우가 자리로 가서 잠들고 그 책의 꿈을 다시 꿈 */
-async function dreamAgain(i){
+async function dreamAgain(i, book){
   if (mode!=='idle') return;
   mode='busy'; run++; stopMove(); hideHint();
   setPose('walk'); await moveTo(SEAT.x, SEAT.z, 170);
   face('left'); setPose('sit'); await wait(500);
   setPose('sleep'); startZz(); await wait(1200);
-  await enterDream(BOOKS[i]);
+  await enterDream(book||BOOKS[i]);
 }
 pileEl.addEventListener('click', e=>{ const b=e.target.closest('.pbook'); if (b) dreamAgain(+b.dataset.b); });
 /* 장식용 책을 누르면: 아직 안 먹은 실제 책 중 하나 (다 먹었으면 전체에서) */
@@ -572,6 +578,8 @@ function spineZ(sp){
 async function intro(){
   const linked=bookFromHash();
   if (linked!=null){ openFromLink(linked); return; }
+  const gl=typeof guestFromHash==='function'?guestFromHash():null;
+  if (gl){ openFromLink(null, gl); return; }
   setPose('crawl'); face('left'); place(760,-180);
   await wait(150);
   // 책장 앞까지 약 3초 + 일어서기 0.5초 = 등장에서 서기까지 약 4초. 가속도 A로 출발·정지하면서 T초에 도착하는 최고 속도를 계산
@@ -604,7 +612,7 @@ async function idle(){
 let following=false, pointerIn=false, px=0, py=0, lastT=0, stillSince=0;
 /* 커서가 오른쪽 버튼·말풍선 같은 화면 UI 위에 있으면 여우는 따라가지 않고 그 자리에 멈춰 섬
    (버튼이 지평선 근처라 그대로 따라가면 '아주 먼 안쪽'으로 읽혀 책장이 계속 흘러갔음) */
-const UI_SEL='#tools, #giftCard, #toast';
+const UI_SEL='#tools, #giftCard, #toast, #giftForm';
 let uiHold=false, deepSince=0; const DEEP_DWELL=450;
 function holdForUI(e){
   let on=!!(e.target && e.target.closest && e.target.closest(UI_SEL));
@@ -640,7 +648,7 @@ function tick(t){
     return;
   }
   if (mode!=='idle' || !following) return;
-  if (uiHold || !snipAsk.hidden){            // 버튼 위·말풍선이 열린 동안: 부드럽게 멈춰 서서 기다림
+  if (uiHold || !snipAsk.hidden || document.body.classList.contains('gifting')){            // 버튼 위·말풍선이 열린 동안: 부드럽게 멈춰 서서 기다림
     const r=advance(x,z,170,dt);
     if (r.moved>0.05) stillSince=t; else if (t-stillSince>140 && pose!=='stand' && pose!=='rest') setPose('stand');
     return;
@@ -894,14 +902,14 @@ function clearDreamHash(){
   if (location.hash.startsWith('#book-')) history.replaceState(null,'',location.pathname+location.search);
 }
 /* 링크로 들어왔을 때: 여우는 이미 책을 먹고 잠든 상태에서 바로 꿈으로 */
-async function openFromLink(i){
+async function openFromLink(i, book){
   mode='busy'; hideHint();
-  const sp=shelf.querySelector(`.spine.real[data-b="${i}"]`);
+  const sp=i==null?null:shelf.querySelector(`.spine.real[data-b="${i}"]`);
   if (sp){ sp.classList.add('gone'); goneSet.add(sp.dataset.id); }
-  eatenBooks.add(i);
+  if (i!=null) eatenBooks.add(i);
   face('left'); place(SEAT.x, SEAT.z); setPose('sleep'); startZz();
   await wait(900);
-  await enterDream(BOOKS[i]);
+  await enterDream(book||BOOKS[i]);
 }
 /* 페이지를 보는 중에 #book-제목 주소로 바꾸면: 여우가 그 책을 꺼내 먹음 */
 addEventListener('hashchange', ()=>{
@@ -926,22 +934,25 @@ function pageLabel(p){ p=String(p||'').trim(); return !p?'':/^\d+(\s*[-~–]\s*\
 function renderDream(b){
   if (!VIEW && (b.draft || editingBook===b)) return renderEditor(b);     // 쓰기 화면 (js/write.js)
   const slug=bookSlug(b), memos=readMemos(), memo=memos[slug]!=null?memos[slug]:(b.note||'');
-  const quotes=(b.quotes||[]).filter(q=>q&&q.t);
+  const quotes=(b.quotes||[]).filter(q=>q&&q.t), G=typeof likeButton==='function';
   dreamInner.innerHTML = `
     <h1 class="dtitle rv">${esc(b.title)}</h1>
     <p class="dauthor rv">${esc(b.author||'')}</p>
+    ${b.guest?`<p class="dgift rv">${esc(b.by)}님이 여우에게 선물한 책</p>`:''}
     ${quotes.length?`<h2 class="dlabel rv">인상 깊은 문장</h2>`:''}
-    ${quotes.map(q=>{ const pg=pageLabel(q.p); return `<blockquote class="q rv"><p>${esc(q.t)}</p>${pg?`<span>${esc(pg)}</span>`:''}</blockquote>`; }).join('')}
+    ${quotes.map(q=>{ const pg=pageLabel(q.p); return `<blockquote class="q rv"${G?` style="--ul:${underlineLevel(slug,q)}"`:''}><p><em class="qt">${esc(q.t)}</em></p><div class="q-foot">${pg?`<span>${esc(pg)}</span>`:''}${G?likeButton(slug,q):''}</div></blockquote>`; }).join('')}
     ${memo.trim()?`<div class="dmemo rv"><h2 class="dlabel">메모</h2><p class="memo-view">${esc(memo)}</p></div>`:''}
     <div class="actions rv">
       ${b.blog?`<a href="${esc(b.blog)}" target="_blank" rel="noopener">블로그 서평 읽기</a>`:''}
-      ${VIEW?'':'<button id="editBook" type="button" class="ghost">고쳐 쓰기</button>'}
+      ${VIEW||b.guest?'':'<button id="editBook" type="button" class="ghost">고쳐 쓰기</button>'}
+      ${b.guest&&!VIEW&&typeof isOwner==='function'&&isOwner()?'<button id="delGift" type="button" class="ghost">이 선물 지우기</button>':''}
       <button id="share" type="button" class="ghost">이 꿈 링크 복사</button>
       <button id="wake" type="button">꿈에서 깨기</button>
     </div>`;
   dreamInner.querySelector('#wake').addEventListener('click', wake);
   const eb=dreamInner.querySelector('#editBook'); if (eb) eb.addEventListener('click', ()=>{ editingBook=b; renderDream(b); revealOnScroll(dreamSeq); });
   dreamInner.querySelector('#share').addEventListener('click', ()=>copyDreamLink(b));
+  if (typeof bindGuestDream==='function') bindGuestDream(b);
 }
 
 /* 꿈에서 깨기 */
@@ -960,6 +971,7 @@ async function wake(){
   setPose('stand');
   await bob.animate([{transform:'scaleY(.94)'},{transform:'scaleY(1.06)'},{transform:'none'}],{duration:600/SPD}).finished;
   await addToPile(lastDreamBook);
+  if (typeof afterGuestWake==='function') afterGuestWake();
   mode='idle'; showHint(); resumeIdle();
 }
 
@@ -1143,7 +1155,7 @@ addEventListener('keydown', e=>{
 function setupViewMode(){
   document.body.classList.add('view-only');
   $('#label').textContent='밑줄 먹는 여우 · 보기 전용';
-  hint.textContent = viewLoadFailed ? '꽃밭을 불러오지 못했어요 · 잠시 뒤 새로고침해 주세요' : pile.length ? (matchMedia('(pointer:coarse)').matches ? '풀밭의 꽃을 누르면 그 책의 꿈을 꿔요' : '커서를 움직이면 여우가 따라와요 · 풀밭의 꽃을 누르면 그 책의 꿈을 꿔요') : '아직 핀 꽃이 없어요';
+  hint.textContent = viewLoadFailed ? '꽃밭을 불러오지 못했어요 · 잠시 뒤 새로고침해 주세요' : gardenEl.children.length ? (matchMedia('(pointer:coarse)').matches ? '꽃을 누르면 그 책의 꿈을 꿔요 · 오른쪽 선물 버튼으로 여우에게 책을 선물해요' : '커서를 움직이면 여우가 따라와요 · 꽃을 누르면 그 책의 꿈을 꿔요 · 오른쪽 선물 버튼으로 여우에게 책을 선물해요') : '아직 핀 꽃이 없어요 · 오른쪽 선물 버튼으로 여우에게 첫 책을 선물해 주세요';
   $('#snip').hidden=true; $('#shareView').hidden=true; snipAsk.hidden=true; keyAsk.hidden=true;
   $('#toArchive').href='/archive'+viewQuery();   // .html 을 붙이면 서버가 깨끗한 주소로 넘기며 ?view= 를 버릴 수 있음
   shelf.setAttribute('aria-label','책장 (보기 전용)'); shelf.removeAttribute('role');
@@ -1288,7 +1300,7 @@ function revealScene(){
     c.classList.add('up'); setTimeout(()=>{ c.remove(); res(); }, 750);
   })));
 }
-function start(){ stage.insertBefore(farCv, stage.firstChild); sizeFar(); addEventListener('resize', sizeFar); if (held.parentNode!==bob) bob.appendChild(held); if (fox.parentNode!==stage) stage.appendChild(fox); fitRoom(); Promise.all([loadBooks(), preloadFox(), preloadScene(), viewReady.then(v=>{ viewData=v; })]).then(()=>{ document.getElementById('world').appendChild(gardenEl); document.getElementById('world').appendChild(pileEl); loadPile(); renderPile(); renderGarden(); if (VIEW) setupViewMode(); applyCam(); drawFar(); revealScene().then(()=>foxRest()); intro(); loadDebug(); }); }
+function start(){ stage.insertBefore(farCv, stage.firstChild); sizeFar(); addEventListener('resize', sizeFar); if (held.parentNode!==bob) bob.appendChild(held); if (fox.parentNode!==stage) stage.appendChild(fox); fitRoom(); Promise.all([loadBooks(), preloadFox(), preloadScene(), viewReady.then(v=>{ viewData=v; }), typeof loadGuests==='function'?loadGuests():null]).then(()=>{ document.getElementById('world').appendChild(gardenEl); document.getElementById('world').appendChild(pileEl); loadPile(); renderPile(); renderGarden(); if (VIEW) setupViewMode(); applyCam(); drawFar(); revealScene().then(()=>foxRest()); intro(); loadDebug(); }); }
 /* #debug 일 때만 조정 패널 스크립트를 불러옴 (없으면 패널 코드 자체가 로드되지 않음) */
 function loadDebug(){
   if (location.hash!=='#debug') return;
