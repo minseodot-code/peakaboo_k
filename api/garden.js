@@ -11,7 +11,7 @@
    GET  /api/garden?do=guests       → {g:[손님이 선물한 책], l:{'책이름표#문장해시': 밑줄 수}}
    POST /api/garden?do=gift {title, author, quote, page, name, color} → 여우에게 책 선물 (바로 꽃이 핌). IP마다 1시간에 6권
    POST /api/garden?do=like {k, on} → 나도 밑줄 / 취소. 헤더 x-garden-visitor(브라우저마다 무작위)로 한 사람 한 번
-   POST /api/garden?do=delgift {id}  → 손님 책 지우기 (주인 기기만)
+   POST /api/garden?do=delgift {id}  → 손님 책 지우기 (주인 기기, 또는 그 책을 선물한 브라우저 x-garden-visitor)
    저장소: Vercel 마켓플레이스 'Upstash for Redis' (환경 변수 KV_REST_API_URL/KV_REST_API_TOKEN 또는 UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN) */
 const crypto = require('crypto');
 const GIFTS = 'peakaboo:gifts', LIKES = 'peakaboo:likes', LIKED = 'peakaboo:liked:';
@@ -88,7 +88,7 @@ async function overLimit(name, req, max, sec) {     // IP마다 sec초에 max번
 const line = (v, n) => typeof v === 'string' ? v.replace(/\r/g, '').trim().slice(0, n) : '';
 async function readGuests() {
   const [g, l] = await Promise.all([redis(['HVALS', GIFTS]), redis(['HGETALL', LIKES])]);
-  const gifts = (g || []).map(v => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean).sort((a, b) => a.t - b.t);
+  const gifts = (g || []).map(v => { try { const o = JSON.parse(v); delete o.v; return o; } catch (e) { return null; } }).filter(Boolean).sort((a, b) => a.t - b.t);
   const likes = {};
   for (let i = 0; i + 1 < (l || []).length; i += 2) if (+l[i + 1] > 0) likes[l[i]] = +l[i + 1];
   return { g: gifts, l: likes };
@@ -115,7 +115,9 @@ module.exports = async (req, res) => {
       if ((await redis(['HLEN', GIFTS])) >= 500) return res.status(507).json({ error: 'full' });
       g.color = typeof b.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.color) ? b.color : '#B39573';
       g.id = crypto.randomBytes(5).toString('hex'); g.t = Date.now();
-      await redis(['HSET', GIFTS, g.id, JSON.stringify(g)]);
+      const vis = String(req.headers['x-garden-visitor'] || '');
+      const stored = vis.length >= 16 ? { ...g, v: sha('gift|' + vis).slice(0, 32) } : g;   // 선물한 브라우저만 스스로 지울 수 있게 (밖으로는 안 보냄)
+      await redis(['HSET', GIFTS, g.id, JSON.stringify(stored)]);
       return res.status(200).json({ ok: true, gift: g });
     }
 
@@ -132,8 +134,12 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === 'POST' && act === 'delgift') {
-      if (!(await isOwner(tok))) return res.status(403).json({ error: 'not-owner' });
-      const id = line(readBody(req).id, 20);
+      const id = line(readBody(req).id, 20), vis = String(req.headers['x-garden-visitor'] || '');
+      if (!(await isOwner(tok))) {
+        let mine = false;
+        try { const o = JSON.parse(await redis(['HGET', GIFTS, id]) || 'null'); mine = !!(o && o.v && vis.length >= 16 && sameKey(o.v, sha('gift|' + vis).slice(0, 32))); } catch (e) {}
+        if (!mine) return res.status(403).json({ error: 'not-owner' });
+      }
       await redis(['HDEL', GIFTS, id]);
       return res.status(200).json({ ok: true });
     }
