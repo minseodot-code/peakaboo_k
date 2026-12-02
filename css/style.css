@@ -331,6 +331,11 @@ html,body{background:var(--cream)}
 :is(#snipAsk,#keyAsk) button{font-family:inherit;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;border:1px solid #bfb29a;background:transparent;color:#4a3f32}
 :is(#snipAsk,#keyAsk) .ask-yes{background:#3B342A;color:#f3ede1;border-color:#3B342A}
 :is(#snipAsk,#keyAsk) button:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
+#keyAsk{width:280px}
+#keyAsk[data-mode="owner"] .key-login,#keyAsk:not([data-mode="owner"]) .key-owner{display:none}
+#keyAsk .key-sub{margin-bottom:10px}
+#keyAsk .key-msg{min-height:1.5em;margin-bottom:10px}
+#keyAsk button:disabled{opacity:.55;cursor:default}
 
 /* 꽃다발: 여우 그림(r_give) 위에 같은 크기 층(#giveLayer)을 겹치고 [꽃들] 위에 [앞쪽 포장지·앞발]을 덮음 */
 #giveLayer{position:absolute;z-index:7;pointer-events:none}
@@ -375,7 +380,7 @@ body.view-only #shelf{cursor:default}
 body.view-only #spineHL{display:none}
 .memo-view{margin:0;font-family:'UnDinaru',sans-serif;font-size:17px;line-height:1.8;white-space:pre-line;color:var(--ink)}
 
-#gardenKey{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px 12px;border-radius:10px;font:inherit;font-size:15px;
+#gardenKey{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px 12px;border-radius:10px;font:inherit;font-size:16px;
   border:1.5px solid rgba(91,67,48,.45);background:#fbf6ea;color:#3B342A}
 #gardenKey:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
 

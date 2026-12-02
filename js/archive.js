@@ -90,7 +90,7 @@ $('#clearAsk').addEventListener('click',()=>{ $('#clearAsk').hidden=true; $('#cl
 $('#clearNo').addEventListener('click',()=>{ $('#clearConfirm').hidden=true; $('#clearAsk').hidden=false; $('#clearAsk').focus(); });
 $('#clearYes').addEventListener('click',()=>{
   try { [ARCHIVE_KEY,BOUQUET_KEY,PILE_KEY,MEMO_KEY].forEach(k=>localStorage.removeItem(k)); } catch(e){}
-  publishGarden();   // 보기 전용 /view 도 비움 (비밀번호를 넣어 둔 경우)
+  if (isOwner()) schedulePublish();   // 주인 기기면 서버 꽃밭(다른 기기·/view)도 비움
   $('#clearConfirm').hidden=true; $('#clearAsk').hidden=false; main();
 });
 main();

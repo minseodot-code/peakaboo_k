@@ -1148,39 +1148,73 @@ function setupViewMode(){
   $('#toArchive').href='/archive'+viewQuery();   // .html 을 붙이면 서버가 깨끗한 주소로 넘기며 ?view= 를 버릴 수 있음
   shelf.setAttribute('aria-label','책장 (보기 전용)'); shelf.removeAttribute('role');
 }
-/* 보기 전용 링크 버튼: 꽃밭을 서버에 올리고 고정 주소 /view 를 복사. 처음 누른 브라우저가 꽃밭 주인으로 등록됨(입력 없음).
-   다른 브라우저가 이미 주인이면, 비상용 비밀번호(GARDEN_KEY)를 넣어 주인을 이 브라우저로 옮길 수 있음(#keyAsk) */
-const keyAsk=$('#keyAsk'), keyIn=$('#gardenKey'), keyMsg=keyAsk.querySelector('.key-msg');
-const KEY_HELP=keyMsg.textContent;
-function openKeyAsk(msg){ keyMsg.textContent=msg||KEY_HELP; keyAsk.hidden=false; $('#shareView').setAttribute('aria-expanded','true'); keyIn.value=''; keyIn.focus(); }
+/* 링크 버튼 (#shareView)
+   - 주인 기기: 꽃밭을 서버에 올리고 보기 전용 주소 /view 를 복사 + '다른 기기 연결 비밀번호' 정하기 (#keyAsk .key-owner)
+   - 아직 주인이 없으면: 처음 누른 기기가 주인으로 등록됨(입력 없음)
+   - 주인이 아닌 기기: 비밀번호를 넣으면 이 기기도 주인이 되어 기록할 수 있음 (#keyAsk .key-login). 원래 기기도 계속 주인 */
+const keyAsk=$('#keyAsk'), keyIn=$('#gardenKey'), keyMsg=keyAsk.querySelector('.key-msg'), keyYes=keyAsk.querySelector('.key-yes');
+let keyMode='login';
+function openKeyAsk(mode, msg){
+  keyMode=mode; keyAsk.dataset.mode=mode;
+  keyAsk.setAttribute('aria-label', mode==='owner'?'다른 기기 연결 비밀번호 정하기':'다른 기기에서 기록하기');
+  keyYes.textContent = mode==='owner' ? '비밀번호 정하기' : '연결하기';
+  keyIn.placeholder = mode==='owner' ? '새 비밀번호 (4자 이상)' : '비밀번호';
+  keyIn.autocomplete = mode==='owner' ? 'new-password' : 'current-password';
+  keyIn.disabled=false; keyYes.disabled=false;
+  keyMsg.textContent=msg||''; keyAsk.hidden=false; $('#shareView').setAttribute('aria-expanded','true'); keyIn.value='';
+  if (!matchMedia('(pointer:coarse)').matches || mode==='login') keyIn.focus();
+}
 function closeKeyAsk(){ keyAsk.hidden=true; $('#shareView').setAttribute('aria-expanded','false'); }
-async function copyViewURL(){
+async function copyViewURL(quiet){
   try { await Promise.race([navigator.clipboard.writeText(VIEW_URL), new Promise((_,rej)=>setTimeout(rej,1500))]);
-    flash(`보기 전용 링크를 복사했어요 · ${VIEW_URL.replace(/^https?:\/\//,'')} · 꽃밭이 바뀌면 같은 링크에 자동으로 보여요`); }
-  catch(e){ flash('보기 전용 링크: '+VIEW_URL); }
+    if (!quiet) flash(`보기 전용 링크를 복사했어요 · ${VIEW_URL.replace(/^https?:\/\//,'')} · 꽃밭이 바뀌면 같은 링크에 자동으로 보여요`); return true; }
+  catch(e){ if (!quiet) flash('보기 전용 링크: '+VIEW_URL); return false; }
 }
 function publishTrouble(r){
   if (r==='not-set-up') flash('아직 꽃밭 저장소가 연결되지 않았어요 (README의 /view 설정을 봐 주세요)');
   else flash('꽃밭을 올리지 못했어요. 잠시 뒤 다시 눌러 주세요');
 }
+async function openOwnerPanel(){
+  const copied=await copyViewURL(true);
+  openKeyAsk('owner');
+  keyAsk.querySelector('.key-owner p').textContent = copied ? '보기 전용 링크를 복사했어요' : '보기 전용 링크: '+VIEW_URL.replace(/^https?:\/\//,'');
+  const st=await gardenStatus();
+  if (st && !keyAsk.hidden && keyMode==='owner' && !keyMsg.textContent) keyMsg.textContent = st.hasPass ? '비밀번호를 이미 정해 뒀어요. 새로 넣으면 바뀌어요.' : '아직 비밀번호를 정하지 않았어요.';
+}
 async function onShareView(){
   if (!keyAsk.hidden){ closeKeyAsk(); return; }
-  const r=await publishGarden();
-  if (r==='ok') return copyViewURL();
-  if (r==='not-owner') return openKeyAsk();
-  publishTrouble(r);
+  if (isOwner()){
+    const r=await publishGarden();
+    if (r==='ok') return openOwnerPanel();
+    if (r!=='not-owner') return publishTrouble(r);
+  }
+  const st=await gardenStatus();
+  if (!st) return publishTrouble('fail');
+  if (st.notSetUp) return publishTrouble('not-set-up');
+  if (st.owner || !st.hasOwner){             // 이미 주인으로 등록된 기기거나, 아직 주인이 없으면 이 기기가 주인
+    setOwned(true); const r=await publishGarden();
+    return r==='ok' ? openOwnerPanel() : publishTrouble(r);
+  }
+  openKeyAsk('login', st.hasPass ? '' : '아직 비밀번호가 없어요. 처음 쓰던 기기에서 이 버튼을 눌러 비밀번호를 먼저 정해 주세요.');
 }
 async function submitKey(){
   const key=keyIn.value.trim(); if (!key){ keyIn.focus(); return; }
-  keyMsg.textContent='확인하는 중…';
-  const r=await publishGarden(key);
-  if (r==='ok'){ closeKeyAsk(); return copyViewURL(); }
+  keyYes.disabled=true; keyMsg.textContent = keyMode==='owner' ? '저장하는 중…' : '확인하는 중…';
+  if (keyMode==='owner'){
+    const r=await setDevicePass(key); keyYes.disabled=false;
+    if (r==='ok'){ keyIn.value=''; keyMsg.textContent='비밀번호를 정했어요. 다른 기기에서 이 버튼을 누르고 넣으면 돼요.'; return; }
+    if (r==='short'){ keyMsg.textContent='4자 이상으로 정해 주세요'; keyIn.focus(); return; }
+    keyMsg.textContent='저장하지 못했어요. 잠시 뒤 다시 해 주세요'; return;
+  }
+  const r=await loginDevice(key); keyYes.disabled=false;
+  if (r==='ok'){ keyMsg.textContent='연결했어요! 내 꽃밭을 불러올게요'; flash('이 기기에서도 기록할 수 있어요'); setTimeout(()=>location.reload(), 900); return; }
   if (r==='wrong-key'){ keyMsg.textContent='비밀번호가 달라요. 다시 확인해 주세요'; keyIn.select(); return; }
+  if (r==='too-many'){ keyMsg.textContent='너무 여러 번 틀렸어요. 15분 뒤에 다시 해 주세요'; return; }
   closeKeyAsk(); publishTrouble(r);
 }
 $('#shareView').setAttribute('aria-haspopup','dialog');
 $('#shareView').addEventListener('click', onShareView);
-keyAsk.querySelector('.key-yes').addEventListener('click', submitKey);
+keyYes.addEventListener('click', submitKey);
 keyAsk.querySelector('.key-no').addEventListener('click', ()=>{ closeKeyAsk(); $('#shareView').focus(); });
 keyIn.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); submitKey(); } });
 keyAsk.addEventListener('keydown', e=>{ if (e.key==='Escape'){ closeKeyAsk(); $('#shareView').focus(); } });
