@@ -636,7 +636,7 @@ async function idle(){
 let following=false, pointerIn=false, px=0, py=0, lastT=0, stillSince=0;
 /* 커서가 오른쪽 버튼·말풍선 같은 화면 UI 위에 있으면 여우는 따라가지 않고 그 자리에 멈춰 섬
    (버튼이 지평선 근처라 그대로 따라가면 '아주 먼 안쪽'으로 읽혀 책장이 계속 흘러갔음) */
-const UI_SEL='#tools, #giftCard, #toast, #giftForm';
+const UI_SEL='#tools, #giftCard, #toast, #giftForm, #langBtn, #label';
 let uiHold=false, deepSince=0; const DEEP_DWELL=450;
 function holdForUI(e){
   let on=!!(e.target && e.target.closest && e.target.closest(UI_SEL));
@@ -644,6 +644,9 @@ function holdForUI(e){
     const r=tools.getBoundingClientRect();
     on = e.clientX>r.left-90 && e.clientY>r.top-90 && e.clientY<r.bottom+90;
   }
+  const lb=document.getElementById('langBtn');   // 오른쪽 위 언어 버튼(한·EN·FR) 둘레 80px: 화면 위쪽 = 책장 안쪽이라 그냥 두면 여우가 끝없이 걸어 들어감
+  if (!on && lb){ const r=lb.getBoundingClientRect(); on = e.clientX>r.left-80 && e.clientY<r.bottom+80; }
+  if (on) deepSince=0;
   return uiHold=on;
 }
 const REST_AFTER=10000;        // 커서가 이만큼(ms) 안 움직이면 앉아서 쉼
