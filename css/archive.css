@@ -75,3 +75,9 @@ footer button:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
 #gifts h2 span{font-size:13px;color:#9a8c76;font-weight:400;margin-left:4px}
 #giftList{margin-bottom:18px}
 .txt .new{align-self:flex-start;font-size:11px;padding:2px 8px;border-radius:999px;background:#c0705a;color:#fbf4e6;margin-bottom:2px}
+
+/* 한국어 / English 전환 버튼 (js/i18n.js가 만듦) */
+#langBtn{position:fixed;top:14px;right:16px;z-index:70;font:600 12px/1 'UnDinaru',sans-serif;letter-spacing:.06em;padding:8px 13px;border-radius:999px;cursor:pointer;
+  color:#5f5446;background:rgba(250,246,236,.86);border:1px solid rgba(91,67,48,.28);box-shadow:0 2px 8px rgba(80,60,30,.08)}
+#langBtn:hover{background:#fbf6ea}
+#langBtn:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}

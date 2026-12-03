@@ -482,3 +482,10 @@ body.night #hint{color:#e7ecf2!important;background:rgba(22,34,54,.72)}
 body.night .tool{background:rgba(236,238,240,.9)}
 @media (prefers-reduced-motion:reduce){ #stage::before,#nightVeil{transition:none} }
 body.night #fox{filter:brightness(.9) saturate(.9)}
+
+/* 한국어 / English 전환 버튼 (js/i18n.js가 만듦) */
+#langBtn{position:fixed;top:14px;right:16px;z-index:70;font:600 12px/1 'UnDinaru',sans-serif;letter-spacing:.06em;padding:8px 13px;border-radius:999px;cursor:pointer;
+  color:#5f5446;background:rgba(250,246,236,.86);border:1px solid rgba(91,67,48,.28);box-shadow:0 2px 8px rgba(80,60,30,.08)}
+#langBtn:hover{background:#fbf6ea}
+#langBtn:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
+body.night #langBtn{color:#e7ecf2;background:rgba(22,34,54,.72);border-color:rgba(231,236,242,.3)}
