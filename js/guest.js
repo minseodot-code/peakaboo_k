@@ -46,7 +46,22 @@ function guestBook(g){
 function guestById(id){ const g=GUESTS.find(x=>x.id===id); return g?guestBook(g):null; }
 function guestFromHash(){
   const h=location.hash; if (!h.startsWith('#book-g~')) return null;
-  return guestById(h.slice(8));
+  return guestById(decodeURIComponent(h.slice(8)));
+}
+/* 선물 꿈 링크(#book-g~id)로 들어왔을 때: 모음 페이지에서 누른 선물은 sessionStorage에 같이 넘어오니 바로 엶.
+   그게 없고 목록도 아직 안 왔으면(느린 연결) 목록을 한 번 더 기다렸다(최대 12초) 엶. 지워진 선물이면 알려 줌 */
+async function guestFromHashSure(){
+  const h=location.hash; if (!h.startsWith('#book-g~')) return null;
+  const id=decodeURIComponent(h.slice(8));
+  let gb=guestById(id);
+  if (!gb){ try { const g=JSON.parse(sessionStorage.getItem('peakaboo-opengift')||'null'); if (g && g.id===id){ if (!GUESTS.some(x=>x.id===id)) GUESTS.push(g); gb=guestBook(g); } } catch(e){} }
+  if (!gb){
+    try { const r=await Promise.race([fetch('/api/garden?do=guests',{cache:'no-store'}), new Promise((_,rej)=>setTimeout(rej,12000))]);
+      if (r.ok){ const o=await r.json(); if (Array.isArray(o.g)){ GUESTS=o.g; LIKES=o.l||LIKES; renderGarden(); updateGiftsBadge(); } } } catch(e){}
+    gb=guestById(id);
+  }
+  if (!gb){ flash('이 선물은 지워졌거나 찾을 수 없어요', 3500); try { history.replaceState(null,'',location.pathname+location.search); } catch(e){} }
+  return gb;
 }
 
 /* ---------- 손님 꽃 ---------- */

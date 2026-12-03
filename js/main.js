@@ -602,7 +602,7 @@ function spineZ(sp){
 async function intro(){
   const linked=bookFromHash();
   if (linked!=null){ openFromLink(linked); return; }
-  const gl=typeof guestFromHash==='function'?guestFromHash():null;
+  const gl=typeof guestFromHashSure==='function'?await guestFromHashSure():null;   // 선물 꿈 링크: 목록이 늦게 와도 기다렸다 엶 (js/guest.js)
   if (gl){ openFromLink(null, gl); return; }
   setPose('crawl'); face('left'); place(760,-180);
   await wait(150);
