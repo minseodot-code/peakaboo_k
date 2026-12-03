@@ -5,8 +5,8 @@
 <base href="/">  <!-- /view/ 처럼 끝에 / 가 붙은 주소로 열려도 css·js·그림·데이터를 맨 위에서 찾게 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>밑줄 먹는 여우 · 프로토타입</title>
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/undinaru-v1.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/undinaru-bold-v1.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/paperlogy-400-v1.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/paperlogy-700-v1.woff2" crossorigin>
 <link rel="preload" as="image" href="assets/meadow/field.webp">
 <link rel="preload" as="image" href="assets/tex/paper.webp">
 <link rel="stylesheet" href="css/style.css">
@@ -19,6 +19,7 @@
 <div id="curtain" aria-hidden="true"><p>책장을 펼치는 중…</p></div>
 <div id="stage">
   <div id="label">밑줄 먹는 여우 · 프로토타입</div>
+  <div id="nightVeil" aria-hidden="true"></div>
   <div id="viewport"><div id="world">
     <div class="plane" id="backP"></div>
     <div class="plane" id="ceilP"></div>
@@ -101,6 +102,8 @@
     <feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
+
+<script src="js/i18n.js"></script>
 
 <script src="js/share.js"></script>
 <script src="js/main.js"></script>
