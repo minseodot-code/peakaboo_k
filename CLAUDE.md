@@ -24,7 +24,7 @@
 
 - 글꼴: 은디나루 하나만 씀(`assets/fonts/undinaru-v1.woff2`, 굵게 `undinaru-bold-v1.woff2`, 출처·조건은 `assets/fonts/README.md`). @font-face는 css/style.css·css/archive.css 맨 위, 두 html에서 preload. 외부 글꼴(구글 폰트 등) 링크를 다시 넣지 말 것
 
-- 한국어/English: `js/i18n.js`(두 html에서 다른 js보다 먼저). 언어 = ?lang=en|ko > localStorage `peakaboo-lang` > 브라우저 언어(한국어 아니면 English). 오른쪽 위 `#langBtn`. 코드 속 한국어 문구는 그대로 두고, 화면 글자(텍스트·aria-label·title·placeholder)를 `DICT`(통째로)·`PATTERNS`(숫자·이름이 든 문장)로 바꿈, MutationObserver가 새 글자도 바꾸고 한국어로 돌리면 원래대로. ' · '로 이은 문구는 조각마다. 책 이름·작가·밑줄 문장·메모·선물 내용은 번역 안 함(`NO_TR`). **새 화면 문구를 추가하면 i18n.js DICT/PATTERNS에도 영어를 넣을 것**
+- 한국어/English/Français: `js/i18n.js`(두 html에서 다른 js보다 먼저). 언어 = ?lang=ko|en|fr > localStorage `peakaboo-lang` > 브라우저 언어(프랑스어면 fr, 한국어 아니면 en). 오른쪽 위 세 칸 버튼 `#langBtn`(한·EN·FR). 사전은 `DICT_EN`·`DICT_FR`, 숫자·이름 든 문장은 `PAT_EN`·`PAT_FR`, 언어를 바꿀 땐 원래 글자로 되돌린 뒤 다시 바꿈. 코드 속 한국어 문구는 그대로 두고, 화면 글자(텍스트·aria-label·title·placeholder)를 `DICT`(통째로)·`PATTERNS`(숫자·이름이 든 문장)로 바꿈, MutationObserver가 새 글자도 바꾸고 한국어로 돌리면 원래대로. ' · '로 이은 문구는 조각마다. 책 이름·작가·밑줄 문장·메모·선물 내용은 번역 안 함(`NO_TR`). **새 화면 문구를 추가하면 i18n.js의 DICT_EN·DICT_FR(또는 PAT_EN·PAT_FR)에 영어·프랑스어를 함께 넣을 것**
 - 낮과 밤: 한국 시간(서울의 달별 해 뜨고 지는 시각 `SEOUL_SUN`, 분) 기준으로 해 지고 20분 뒤 ~ 해 뜨기 20분 전이 밤 → `applySky()`가 body.night(1분마다 확인). 밤 언덕 `assets/meadow/field_night.webp`(낮 그림과 같은 크기·지평선 42%, 파이썬으로 낮 그림에서 만든 별밤·달·달빛 풀)는 `#stage::before`에 깔려 서서히 나타남, `#nightVeil`로 살짝 어둡게, 먼 책장 안개색도 밤색(`drawFar()`). 주소에 `?sky=night`/`?sky=day`로 확인. 낮 그림을 바꾸면 밤 그림도 다시 만들 것
 - 방문 통계: Vercel Web Analytics. 두 html의 </head> 앞 스크립트 두 줄(`/_vercel/insights/script.js`, npm 설치 없음). Vercel 대시보드 Analytics 탭에서 켜져 있어야 동작
 

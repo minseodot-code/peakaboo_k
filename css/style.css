@@ -483,9 +483,14 @@ body.night .tool{background:rgba(236,238,240,.9)}
 @media (prefers-reduced-motion:reduce){ #stage::before,#nightVeil{transition:none} }
 body.night #fox{filter:brightness(.9) saturate(.9)}
 
-/* 한국어 / English 전환 버튼 (js/i18n.js가 만듦) */
-#langBtn{position:fixed;top:14px;right:16px;z-index:70;font:600 12px/1 'UnDinaru',sans-serif;letter-spacing:.06em;padding:8px 13px;border-radius:999px;cursor:pointer;
-  color:#5f5446;background:rgba(250,246,236,.86);border:1px solid rgba(91,67,48,.28);box-shadow:0 2px 8px rgba(80,60,30,.08)}
-#langBtn:hover{background:#fbf6ea}
-#langBtn:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
-body.night #langBtn{color:#e7ecf2;background:rgba(22,34,54,.72);border-color:rgba(231,236,242,.3)}
+/* 한국어 / English / Français 전환 (js/i18n.js가 만듦) */
+#langBtn{position:fixed;top:14px;right:16px;z-index:70;display:flex;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(250,246,236,.86);border:1px solid rgba(91,67,48,.28);box-shadow:0 2px 8px rgba(80,60,30,.08)}
+#langBtn button{font:600 12px/1 'UnDinaru',sans-serif;letter-spacing:.04em;padding:7px 10px;border-radius:999px;border:0;cursor:pointer;background:transparent;color:#7a6e60}
+#langBtn button[aria-pressed="true"]{background:#3B342A;color:#f3ede1}
+#langBtn button:focus-visible{outline:2px solid #8a9ba8;outline-offset:1px}
+body.night #langBtn{background:rgba(22,34,54,.72);border-color:rgba(231,236,242,.3)}
+body.night #langBtn button{color:#c9d2dc}
+body.night #langBtn button[aria-pressed="true"]{background:#e7ecf2;color:#1a2638}
+/* 왼쪽 위 이름이 길어져도(영어·프랑스어) 오른쪽 위 언어 버튼과 겹치지 않게 */
+#label{max-width:calc(100vw - 200px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

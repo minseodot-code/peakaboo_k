@@ -1,11 +1,11 @@
-/* 한국어 / English 전환 (라이브러리 없음)
-   - 언어: 주소 ?lang=en|ko > 이 브라우저에서 고른 언어(localStorage 'peakaboo-lang') > 브라우저 언어(한국어가 아니면 English)
+/* 한국어 / English / Français 전환 (라이브러리 없음)
+   - 언어: 주소 ?lang=ko|en|fr > 이 브라우저에서 고른 언어(localStorage 'peakaboo-lang') > 브라우저 언어(프랑스어면 Français, 한국어가 아니면 English)
    - 코드 곳곳의 한국어 문구는 그대로 두고, 화면에 나타나는 글자(텍스트·aria-label·title·placeholder)를 이 사전으로 바꿈.
      MutationObserver가 새로 그려지는 글자도 바로 바꿈. 한국어로 돌리면 원래 글자로 되돌림
    - ' · '로 이어진 문구는 조각마다 바꿈 → 책 이름·이름 같은 직접 쓴 글은 사전에 없으니 그대로 남음
-   - 책 이름·작가·밑줄 문장·메모·선물 내용은 번역하지 않음(NO_TR). 새 화면 문구를 더하면 DICT(또는 PATTERNS)에 영어를 꼭 넣을 것 */
+   - 책 이름·작가·밑줄 문장·메모·선물 내용은 번역하지 않음(NO_TR). 새 화면 문구를 더하면 DICT_EN·DICT_FR(또는 PAT_EN·PAT_FR)에 꼭 함께 넣을 것 */
 (function(){
-const DICT={
+const DICT_EN={
   // 첫 화면
   '밑줄 먹는 여우 · 프로토타입':'The Fox Who Eats Underlines','밑줄 먹는 여우':'The Fox Who Eats Underlines','프로토타입':'prototype',
   '밑줄 먹는 여우 · 보기 전용':'The Fox Who Eats Underlines · view only','보기 전용':'view only',
@@ -92,7 +92,7 @@ const ORD=['첫','두','세','네','다섯','여섯','일곱','여덟','아홉',
 const ord=w=>{ const n=ORD.indexOf(w)+1||+w; return n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th'); };
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const date=(m,d)=>MON[m-1]+' '+d;
-const PATTERNS=[
+const PAT_EN=[
   [/^(.+)님이 여우에게 선물한 책$/, (_,n)=>`A book ${n} gave the fox`],
   [/^(.+)님의 선물$/, (_,n)=>`gift from ${n}`],
   [/^(.+)님이 선물한 (.+) 꽃: 꿈꾸기$/, (_,n,t)=>`${t}, a flower from ${n}: dream it`],
@@ -125,11 +125,218 @@ const PATTERNS=[
   [/^'(.*)'이\(가\) 들어간 기록이 없어요$/, (_,q)=>`No entries with '${q}'`],
   [/^보기 전용 링크: (.+)$/, (_,u)=>`View-only link: ${u}`],
 ];
+const DICT_FR={
+  "밑줄 먹는 여우 · 프로토타입":"Le renard qui dévore les passages soulignés",
+  "밑줄 먹는 여우":"Le renard qui dévore les passages soulignés",
+  "프로토타입":"prototype",
+  "밑줄 먹는 여우 · 보기 전용":"Le renard qui dévore les passages soulignés · consultation",
+  "보기 전용":"consultation",
+  "책장을 펼치는 중…":"Ouverture de la bibliothèque…",
+  "커서를 움직이면 여우가 따라와요":"Le renard suit votre curseur",
+  "안쪽에 커서를 두면 더 깊이 들어가요":"laissez-le au fond pour avancer",
+  "책장을 누르면 책을 먹어요":"cliquez sur l’étagère pour qu’il mange un livre",
+  "꽃을 누르면 그 책의 꿈을 꿔요":"touchez une fleur pour rêver de son livre",
+  "풀밭의 꽃을 누르면 그 책의 꿈을 꿔요":"touchez une fleur pour rêver de son livre",
+  "오른쪽 선물 버튼으로 여우에게 책을 선물해요":"offrez un livre au renard avec le bouton cadeau",
+  "아직 핀 꽃이 없어요":"Aucune fleur pour l’instant",
+  "오른쪽 선물 버튼으로 여우에게 첫 책을 선물해 주세요":"offrez-lui son premier livre avec le bouton cadeau",
+  "꽃밭을 불러오지 못했어요":"Impossible de charger le jardin",
+  "잠시 뒤 새로고침해 주세요":"rechargez la page dans un instant",
+  "보기 전용이에요":"Mode consultation",
+  "풀밭의 꽃을 누르면 그 책을 볼 수 있어요":"touchez une fleur pour voir son livre",
+  "책을 들고 앉았어요":"Assis avec le livre",
+  "2를 누르면 먹어요":"appuyez sur 2 pour le manger",
+  "책 데이터를 불러오지 못했어요":"Impossible de charger les livres",
+  "data/books.json 을 확인해 주세요.":"Vérifiez data/books.json.",
+  "책장. 누르면 여우가 책을 한 권 꺼내 먹어요":"Bibliothèque. Cliquez et le renard prend un livre pour le manger",
+  "책장 (보기 전용)":"Bibliothèque (consultation)",
+  "여우가 먹은 책 더미":"Pile des livres mangés par le renard",
+  "그릴 준비":"préparation",
+  "여우의 언덕 도구":"Outils de la colline",
+  "먹은 책 모아 보기":"Tous les livres mangés",
+  "받은 선물 모아 보기":"Cadeaux reçus",
+  "여우에게 책 선물하기":"Offrir un livre au renard",
+  "보기 전용 링크 · 다른 기기 연결":"Lien de consultation · connecter un appareil",
+  "먹은 책 · 내가 남긴 것 보기":"Livres mangés · mes traces",
+  "꽃 잘라 꽃다발 받기":"Couper des fleurs pour un bouquet",
+  "꽃 자르기":"Couper des fleurs",
+  "한국어로 보기":"한국어로 보기",
+  "View in English":"View in English",
+  "이 꽃밭의 주인이라면":"Si ce jardin est le vôtre,",
+  "비밀번호를 넣어 주세요":"entrez votre mot de passe",
+  "이 기기에서도 책을 기록하고, 다른 기기에서 쓴 기록도 함께 볼 수 있어요.":"Vous pourrez noter vos livres sur cet appareil et retrouver ce que vous avez écrit ailleurs.",
+  "보기 전용 링크를 복사했어요":"Lien de consultation copié",
+  "휴대폰·다른 컴퓨터에서도 기록하려면 비밀번호를 정해 두세요. 그 기기에서 이 버튼을 누르고 넣으면 돼요.":"Pour écrire depuis votre téléphone ou un autre ordinateur, choisissez un mot de passe, puis appuyez sur ce bouton sur cet appareil et saisissez-le.",
+  "연결하기":"Connecter",
+  "닫기":"Fermer",
+  "비밀번호":"Mot de passe",
+  "비밀번호 정하기":"Choisir le mot de passe",
+  "새 비밀번호 (4자 이상)":"Nouveau mot de passe (4 caractères min.)",
+  "다른 기기에서 기록하기":"Écrire depuis un autre appareil",
+  "다른 기기 연결 비밀번호":"Mot de passe pour les autres appareils",
+  "다른 기기 연결 비밀번호 정하기":"Choisir un mot de passe pour les autres appareils",
+  "비밀번호를 이미 정해 뒀어요. 새로 넣으면 바뀌어요.":"Un mot de passe existe déjà. Saisissez-en un nouveau pour le changer.",
+  "아직 비밀번호를 정하지 않았어요.":"Aucun mot de passe pour l’instant.",
+  "아직 비밀번호가 없어요. 처음 쓰던 기기에서 이 버튼을 눌러 비밀번호를 먼저 정해 주세요.":"Pas encore de mot de passe. Choisissez-en un d’abord avec ce bouton sur votre premier appareil.",
+  "저장하는 중…":"Enregistrement…",
+  "확인하는 중…":"Vérification…",
+  "비밀번호를 정했어요. 다른 기기에서 이 버튼을 누르고 넣으면 돼요.":"Mot de passe enregistré. Appuyez sur ce bouton sur un autre appareil et saisissez-le.",
+  "4자 이상으로 정해 주세요":"Au moins 4 caractères, s’il vous plaît",
+  "저장하지 못했어요. 잠시 뒤 다시 해 주세요":"Échec de l’enregistrement. Réessayez dans un instant",
+  "연결했어요! 내 꽃밭을 불러올게요":"Connecté ! Chargement de votre jardin",
+  "이 기기에서도 기록할 수 있어요":"Vous pouvez aussi écrire sur cet appareil",
+  "비밀번호가 달라요. 다시 확인해 주세요":"Mot de passe incorrect. Vérifiez-le",
+  "너무 여러 번 틀렸어요. 15분 뒤에 다시 해 주세요":"Trop d’essais. Réessayez dans 15 minutes",
+  "보기 전용 링크:":"Lien de consultation :",
+  "꽃밭이 바뀌면 같은 링크에 자동으로 보여요":"les changements apparaissent au même lien",
+  "아직 꽃밭 저장소가 연결되지 않았어요 (README의 /view 설정을 봐 주세요)":"Le stockage du jardin n’est pas encore relié (voir la configuration /view dans le README)",
+  "아직 꽃밭 저장소가 연결되지 않았어요":"Le stockage du jardin n’est pas encore relié",
+  "꽃밭을 올리지 못했어요. 잠시 뒤 다시 눌러 주세요":"Impossible d’envoyer le jardin. Réessayez dans un instant",
+  "풀밭에 핀 꽃":"Fleurs écloses : ",
+  "송이 중":". En couper",
+  "송이를 잘라":"et",
+  "여우가 꽃다발로 만들어 줄까요?":"laisser le renard en faire un bouquet ?",
+  "먼저 핀 꽃부터 잘라요. 먹은 책 기록은 모음 페이지에 그대로 남아요.":"Les plus anciennes sont coupées d’abord. Vos lectures restent dans l’archive.",
+  "잘라 주세요":"Couper",
+  "그만둘래요":"Annuler",
+  "자를 꽃 송이 수":"Nombre de fleurs à couper",
+  "여우가 하던 일을 마치면 다시 눌러 주세요":"Réessayez quand le renard aura fini",
+  "아직 핀 꽃이 없어요. 여우가 책을 먹으면 꽃이 피어요":"Aucune fleur pour l’instant. Elles éclosent quand le renard mange un livre",
+  "꽃다발 받기":"Prendre le bouquet",
+  "여우가 건넨 꽃다발":"Bouquet offert par le renard",
+  "여우가 꽃다발을 건네요":"Le renard vous tend un bouquet",
+  "꽃다발을 받았어요. 풀밭은 다시 고요해졌어요":"Bouquet reçu. La prairie est de nouveau calme",
+  "인상 깊은 문장":"Passages soulignés",
+  "메모":"Note",
+  "블로그 서평 읽기":"Lire la critique sur le blog",
+  "고쳐 쓰기":"Modifier",
+  "이 선물 지우기":"Supprimer ce cadeau",
+  "이 꿈 링크 복사":"Copier le lien de ce rêve",
+  "꿈에서 깨기":"Se réveiller",
+  "이 꿈의 링크를 복사했어요":"Lien du rêve copié",
+  "방금 먹은 책을 기록해 주세요":"Notez le livre que le renard vient de manger",
+  "기록 고쳐 쓰기":"Modifier cette lecture",
+  "책 이름":"Titre du livre",
+  "작가":"Auteur",
+  "페이지는 적지 않아도 돼요":"la page est facultative",
+  "+ 구절 더하기":"+ Ajouter un passage",
+  "이 책에 대해 짧게 남겨 두세요":"Quelques mots sur ce livre",
+  "기록하기":"Enregistrer",
+  "저장":"Enregistrer",
+  "그만 고치기":"Arrêter de modifier",
+  "이 책 지우기":"Supprimer ce livre",
+  "마음에 남은 문장":"Un passage qui vous est resté",
+  "구절":"Passage",
+  "페이지":"Page",
+  "페이지 (선택)":"Page (facultatif)",
+  "이 구절 빼기":"Retirer ce passage",
+  "책 이름을 적어 주세요":"Indiquez le titre du livre",
+  "저장하지 못했어요 (브라우저 저장 공간을 확인해 주세요)":"Échec de l’enregistrement (vérifiez le stockage du navigateur)",
+  "기록했어요":"Enregistré",
+  "깨어나면 언덕에 꽃이 피어요":"une fleur éclora sur la colline au réveil",
+  "깨어나면 꽃이 하나 더 피어요":"une autre fleur éclora au réveil",
+  "고친 내용을 저장했어요":"Modifications enregistrées",
+  "정말 지울까요? 한 번 더 누르면 지워져요":"Vraiment supprimer ? Appuyez encore pour confirmer",
+  "기록을 지웠어요":"Lecture supprimée",
+  "책 이름을 적어야 기록돼요":"Ajoutez un titre pour enregistrer",
+  "그냥 깨려면 한 번 더 눌러요":"appuyez encore pour simplement vous réveiller",
+  "나도 밑줄":"Moi aussi",
+  "잠시 뒤에 다시 눌러 주세요":"Réessayez dans un instant",
+  "밑줄을 남기지 못했어요":"Impossible d’ajouter votre soulignement",
+  "선물을 지웠어요":"Cadeau supprimé",
+  "지우지 못했어요. 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요":"Échec de la suppression. Vérifiez que cet appareil est connecté comme propriétaire du jardin",
+  "마음에 남은 문장 하나와 함께 책을 건네면, 여우가 먹고 그 꿈을 꾼 뒤 언덕에 당신의 꽃이 피어요.":"Offrez au renard un livre avec un passage qui vous a marqué. Il le mangera, en rêvera, et votre fleur éclora sur la colline.",
+  "선택":"facultatif",
+  "밑줄 친 문장":"Passage souligné",
+  "내 이름":"Votre nom",
+  "꽃에 남아요":"affiché sur votre fleur",
+  "책 색":"Couleur du livre",
+  "꽃 색이 돼요":"devient la couleur de la fleur",
+  "선물하기":"Offrir",
+  "남긴 책과 문장, 이름은 이 꽃밭을 보는 모두에게 보여요.":"Le livre, le passage et le nom laissés sont visibles par tous les visiteurs de ce jardin.",
+  "밑줄 친 문장을 하나 적어 주세요":"Ajoutez un passage souligné",
+  "이름(닉네임)을 적어 주세요":"Indiquez votre nom (ou pseudo)",
+  "여우에게 건네는 중…":"Le renard le reçoit…",
+  "선물은 한 시간에 여섯 권까지예요. 조금 뒤에 다시 해 주세요":"Six cadeaux maximum par heure. Réessayez un peu plus tard",
+  "언덕이 꽃으로 가득 찼어요":"La colline est couverte de fleurs",
+  "선물하지 못했어요. 잠시 뒤 다시 해 주세요":"Le cadeau n’a pas pu être envoyé. Réessayez dans un instant",
+  "선물하지 못했어요. 인터넷 연결을 확인해 주세요":"Le cadeau n’a pas pu être envoyé. Vérifiez votre connexion",
+  "내가 남긴 것은 책 버튼에서 모아 볼 수 있어요":"retrouvez vos traces avec le bouton livre",
+  "여우가 먹은 책 · 밑줄 먹는 여우":"Livres mangés · Le renard qui dévore les passages soulignés",
+  "여우가 먹은 책 · 보기 전용":"Livres mangés · consultation",
+  "← 언덕으로 돌아가기":"← Retour à la colline",
+  "여우가 먹은 책":"Livres mangés par le renard",
+  "기록을 불러오는 중이에요":"Chargement…",
+  "받은 선물":"Cadeaux reçus",
+  "방문자들이 여우에게 선물한 책이에요. 누르면 그 꿈이 열려요. 이상한 선물은 여기서 지울 수 있어요.":"Les livres offerts au renard par les visiteurs. Touchez-en un pour ouvrir son rêve. Vous pouvez supprimer ici les cadeaux indésirables.",
+  "내가 남긴 것":"Mes traces",
+  "이 브라우저에서 여우에게 선물한 책과 밑줄 그은 문장이에요.":"Les livres offerts et les passages soulignés depuis ce navigateur.",
+  "내가 선물한 책":"Livres offerts",
+  "내가 밑줄 그은 문장":"Passages soulignés",
+  "아직 남긴 것이 없어요. 언덕으로 돌아가 선물 버튼으로 여우에게 책을 선물하거나, 꿈속 문장에 '나도 밑줄'을 눌러 보세요.":"Rien pour l’instant. Retournez sur la colline pour offrir un livre au renard, ou appuyez sur « Moi aussi » sous un passage dans un rêve.",
+  "기록 검색":"Rechercher",
+  "책 이름, 작가, 구절, 메모에서 찾기":"Titres, auteurs, passages, notes",
+  "먹은 책 목록":"Livres mangés",
+  "받은 꽃다발":"Bouquets reçus",
+  "기록 모두 지우기":"Tout effacer",
+  "먹은 책 기록, 메모, 받은 꽃다발, 풀밭의 꽃이 모두 지워져요.":"Les lectures, notes, bouquets et fleurs de la prairie seront tous effacés.",
+  "지우기":"Effacer",
+  "그만두기":"Annuler",
+  "아직 기록한 책이 없어요. 풀밭으로 돌아가 책장의 책을 눌러 여우에게 먹여 보세요.":"Aucun livre pour l’instant. Retournez dans la prairie et cliquez sur un livre de l’étagère pour nourrir le renard.",
+  "아직 여우가 먹은 책이 없어요.":"Le renard n’a encore mangé aucun livre.",
+  "새 선물":"Nouveau",
+  "아직 받은 선물이 없어요. 보기 전용 링크를 친구에게 보내 보세요.":"Aucun cadeau pour l’instant. Envoyez le lien de consultation à un ami.",
+  "정말 지울까요? 한 번 더 누르면 언덕의 꽃도 사라져요":"Vraiment supprimer ? Appuyez encore : sa fleur disparaîtra aussi",
+  "지우지 못했어요 · 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요":"Échec de la suppression · vérifiez que cet appareil est connecté comme propriétaire",
+  "지우지 못했어요":"Échec de la suppression",
+  "다시 눌러 주세요":"appuyez de nouveau"
+};
+
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dateFr=(m,d)=>(+d===1?'1er':d)+' '+MOIS[m-1];
+const ordFr=w=>{ const n=ORD.indexOf(w)+1||+w; return n===1?'1re':n+'e'; };
+const pl=(k,one,many)=>(+k>1?many:one);
+const PAT_FR=[
+  [/^(.+)님이 여우에게 선물한 책$/, (_,n)=>`Un livre offert au renard par ${n}`],
+  [/^(.+)님의 선물$/, (_,n)=>`cadeau de ${n}`],
+  [/^(.+)님이 선물한 (.+) 꽃: 꿈꾸기$/, (_,n,t)=>`${t}, une fleur de ${n} : en rêver`],
+  [/^(.+) 꽃: 다시 꿈꾸기$/, (_,t)=>`Fleur de ${t} : en rêver à nouveau`],
+  [/^(.+) 다시 꿈꾸기$/, (_,t)=>`Rêver à nouveau de ${t}`],
+  [/^(.+) 꿈 보기$/, (_,t)=>`Ouvrir le rêve de ${t}`],
+  [/^(.+)님의 꽃이 언덕에 피었어요$/, (_,n)=>`La fleur de ${n} a éclos sur la colline`],
+  [/^새 선물 꽃 (\d+)송이가 피었어요$/, (_,k)=>`${k} ${pl(k,'nouvelle fleur-cadeau a éclos','nouvelles fleurs-cadeaux ont éclos')}`],
+  [/^(.+?)( 외)?님이 보냈어요$/, (_,n,o)=>`de la part de ${n}${o?' et d’autres':''}`],
+  [/^(.+)님$/, (_,n)=>n],
+  [/^나도 여기 밑줄 \(지금 (\d+)명\)$/, (_,k)=>`Souligner aussi (${k} pour l’instant)`],
+  [/^(\d+)명이 밑줄$/, (_,k)=>`${k} ${pl(k,'soulignement','soulignements')}`],
+  [/^나도 밑줄 (\d+)$/, (_,k)=>`${k} ${pl(k,'soulignement','soulignements')}`],
+  [/^받은 선물 모아 보기 \(새 선물 (\d+)개\)$/, (_,k)=>`Cadeaux reçus (${k} ${pl(k,'nouveau','nouveaux')})`],
+  [/^책 색 (\d+)$/, (_,k)=>`Couleur ${k}`],
+  [/^여우가 먹은 책 (\d+)권$/, (_,k)=>`${k} ${pl(k,'livre mangé','livres mangés')} par le renard`],
+  [/^책 (\d+)권을 먹고 핀 꽃 (\d+)송이$/, (_,a,b)=>`${b} ${pl(b,'fleur','fleurs')} pour ${a} ${pl(a,'livre','livres')}`],
+  [/^꽃다발을 받았어요\. 풀밭엔 꽃 (\d+)송이가 남아 있어요$/, (_,k)=>`Bouquet reçu. Il reste ${k} ${pl(k,'fleur','fleurs')} dans la prairie`],
+  [/^같은 책의 (\S+) 번째 기록으로 남겼어요$/, (_,w)=>`Enregistré comme ${ordFr(w)} lecture de ce livre`],
+  [/^(\S+) 번째 기록$/, (_,w)=>`${ordFr(w)} lecture`],
+  [/^(\d+)월 (\d+)일에 먹음$/, (_,m,d)=>`mangé le ${dateFr(m,d)}`],
+  [/^(\d+)월 (\d+)일에 선물$/, (_,m,d)=>`offert le ${dateFr(m,d)}`],
+  [/^(\d+)월 (\d+)일$/, (_,m,d)=>dateFr(m,d)],
+  [/^구절 (\d+)개$/, (_,k)=>`${k} ${pl(k,'passage','passages')}`],
+  [/^(\d+)송이$/, (_,k)=>`${k} ${pl(k,'fleur','fleurs')}`],
+  [/^(\d+)권$/, (_,k)=>`${k} ${pl(k,'livre','livres')}`],
+  [/^(\d+)개$/, (_,k)=>`${k}`],
+  [/^여우가 먹고 꿈꾼 기록 (\d+)개\. 책을 누르면 그 꿈을 다시 펼쳐요\.$/, (_,k)=>`${k} ${pl(k,'lecture mangée et rêvée','lectures mangées et rêvées')} par le renard. Touchez un livre pour rouvrir son rêve.`],
+  [/^'(.*)' 검색 결과 (\d+)개$/, (_,q,k)=>`${k} ${pl(k,'résultat','résultats')} pour « ${q} »`],
+  [/^'(.*)'이\(가\) 들어간 기록이 없어요$/, (_,q)=>`Aucune lecture avec « ${q} »`],
+  [/^보기 전용 링크: (.+)$/, (_,u)=>`Lien de consultation : ${u}`],
+];
+const LANGS={en:[DICT_EN,PAT_EN], fr:[DICT_FR,PAT_FR]};
 const NO_TR='.dtitle,.dauthor,.qt,.memo-view,.g3,.card strong,.card em,.card q,#myLikes q,textarea,input,select,script,style,[data-notr]';
 const KO=/[가-힣]/;
 function trSeg(s){
-  if (DICT[s]!=null) return DICT[s];
-  for (const [re,fn] of PATTERNS){ const m=s.match(re); if (m) return fn(...m); }
+  const L=LANGS[window.LANG]; if (!L) return null;
+  const [D,P]=L;
+  if (D[s]!=null) return D[s];
+  for (const [re,fn] of P){ const m=s.match(re); if (m) return fn(...m); }
   return null;
 }
 function tr(str){
@@ -190,32 +397,35 @@ function restoreAll(){
 }
 function pickLang(){
   const q=new URLSearchParams(location.search).get('lang');
-  if (q==='en'||q==='ko'){ try { localStorage.setItem('peakaboo-lang',q); } catch(e){} return q; }
-  try { const s=localStorage.getItem('peakaboo-lang'); if (s==='en'||s==='ko') return s; } catch(e){}
-  return /^ko\b/i.test(navigator.language||'ko') ? 'ko' : 'en';
+  const ok=v=>v==='ko'||v==='en'||v==='fr';
+  if (ok(q)){ try { localStorage.setItem('peakaboo-lang',q); } catch(e){} return q; }
+  try { const s=localStorage.getItem('peakaboo-lang'); if (ok(s)) return s; } catch(e){}
+  const nav=navigator.language||'ko';
+  return /^ko\b/i.test(nav) ? 'ko' : /^fr\b/i.test(nav) ? 'fr' : 'en';
 }
 window.LANG=pickLang();
 document.documentElement.lang=LANG;
 window.setLang=function(l){
-  if (l===LANG) return; LANG=l; document.documentElement.lang=l;
+  if (l===LANG) return;
+  restoreAll(); LANG=l; document.documentElement.lang=l;
   try { localStorage.setItem('peakaboo-lang',l); } catch(e){}
-  if (l==='en') translateAll(); else restoreAll();
+  if (l!=='ko') translateAll();
   paintBtn();
 };
 function paintBtn(){
-  const b=document.getElementById('langBtn'); if (!b) return;
-  b.textContent = LANG==='en' ? '한국어' : 'EN';
-  b.setAttribute('aria-label', LANG==='en' ? '한국어로 보기' : 'View in English');
-  b.setAttribute('lang', LANG==='en' ? 'ko' : 'en');
+  document.querySelectorAll('#langBtn button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.l===LANG)));
 }
 function boot(){
   if (!document.getElementById('langBtn')){
-    const b=document.createElement('button'); b.type='button'; b.id='langBtn'; b.setAttribute('data-notr','');
-    b.addEventListener('click', ()=>setLang(LANG==='en'?'ko':'en'));
-    document.body.appendChild(b);
+    const g=document.createElement('div'); g.id='langBtn'; g.setAttribute('role','group'); g.setAttribute('aria-label','Language / 언어 / Langue'); g.setAttribute('data-notr','');
+    for (const [l,txt,lab] of [['ko','한','한국어로 보기'],['en','EN','View in English'],['fr','FR','Voir en français']]){
+      const b=document.createElement('button'); b.type='button'; b.dataset.l=l; b.textContent=txt; b.lang=l; b.setAttribute('aria-label',lab);
+      b.addEventListener('click', ()=>setLang(l)); g.appendChild(b);
+    }
+    document.body.appendChild(g);
   }
   paintBtn();
-  if (LANG==='en') translateAll();
+  if (LANG!=='ko') translateAll();
 }
 if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
