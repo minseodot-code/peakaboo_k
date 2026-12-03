@@ -463,3 +463,22 @@ body.view-only #spineHL{display:none}
 .tool .badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:999px;
   background:#c0705a;color:#fbf4e6;font:700 11px/19px 'UnDinaru',sans-serif;text-align:center;box-shadow:0 0 0 2px #f3ede1}
 .tool .badge[hidden]{display:none}
+
+/* ---------- 밤 (js applySky: 한국 시간으로 해 지고 20분 뒤 ~ 해 뜨기 20분 전, ?sky=night 로 확인) ----------
+   밤 언덕 그림은 낮 그림과 같은 자리·크기(지평선 42%)로 #stage::before에 깔고 서서히 나타나게 함 */
+#stage::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2.5s ease;
+  background:
+    url(../assets/tex/paper.webp) 0 0 / 160px 160px repeat,
+    #101a2c url(../assets/meadow/field_night.webp) 88% 100% / auto 100% no-repeat;
+  background-blend-mode:soft-light,normal}
+@media (min-aspect-ratio:2510/1000){ #stage::before{background-size:160px 160px,100% auto} }
+body.night #stage::before{opacity:1}
+#nightVeil{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 2.5s ease;
+  background:radial-gradient(ellipse 70% 60% at 50% 70%, rgba(14,24,46,.10), rgba(10,18,38,.30))}
+body.night #nightVeil{opacity:1}
+body.night{background:#101a2c}
+body.night #label{color:#b9c3cf!important}
+body.night #hint{color:#e7ecf2!important;background:rgba(22,34,54,.72)}
+body.night .tool{background:rgba(236,238,240,.9)}
+@media (prefers-reduced-motion:reduce){ #stage::before,#nightVeil{transition:none} }
+body.night #fox{filter:brightness(.9) saturate(.9)}

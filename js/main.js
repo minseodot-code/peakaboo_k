@@ -549,6 +549,28 @@ const farCv=document.createElement('canvas'); farCv.id='farShelf'; farCv.setAttr
 const farCtx=farCv.getContext('2d'); const farTex=new Image(); farTex.src='assets/tex/farshelf.webp';
 let farDrawn=null;
 function sizeFar(){ const d=Math.min(2,devicePixelRatio||1); farCv.width=Math.round(innerWidth*d); farCv.height=Math.round(innerHeight*d); farCtx.setTransform(d,0,0,d,0,0); farDrawn=null; drawFar(); }
+/* ---------- 낮과 밤 (한국 시간) ----------
+   서울의 달마다 해 뜨는·지는 시각(대략, 분)으로 나눔. 해 지고 20분 뒤부터 해 뜨기 20분 전까지 밤:
+   body.night → 밤 언덕(assets/meadow/field_night.webp, #stage::before가 서서히 나타남) + 화면을 살짝 어둡게(#nightVeil) + 먼 책장 안개도 밤색.
+   주소에 ?sky=night / ?sky=day 를 붙이면 시간과 상관없이 그 하늘로 볼 수 있음 (확인용). 열어 둔 동안 1분마다 다시 확인 */
+const SEOUL_SUN=[[467,1058],[444,1090],[406,1117],[360,1144],[324,1170],[311,1193],[323,1192],[347,1165],[373,1125],[400,1081],[432,1044],[459,1035]];
+function seoulNow(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',month:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {month:+p.month, min:(+p.hour)*60+(+p.minute)};
+}
+function isNightNow(){
+  const forced=new URLSearchParams(location.search).get('sky');
+  if (forced==='night') return true; if (forced==='day') return false;
+  try { const {month,min}=seoulNow(), [rise,set]=SEOUL_SUN[month-1]; return min<rise-20 || min>=set+20; } catch(e){ return false; }
+}
+let NIGHT=false;
+function applySky(first){
+  const n=isNightNow(); if (n===NIGHT && !first) return;
+  NIGHT=n; document.body.classList.toggle('night', n);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', n?'#101a2c':'#f4f1e6');
+  try { farDrawn=null; drawFar(); } catch(e){}   // 처음엔 먼 책장 캔버스가 아직 없을 수 있음
+}
+applySky(true); setInterval(applySky, 60000);
 function drawFar(){
   if (!farTex.complete || !farTex.naturalWidth) return;
   if (farDrawn===cam) return; farDrawn=cam;
@@ -565,7 +587,7 @@ function drawFar(){
     farCtx.globalAlpha=1;
     farCtx.drawImage(farTex, sx,0,sw,TH, a.x,a.y,w+0.6,b.y-a.y);
     const haze=Math.min(.985, 1-Math.exp(-(d0-FAR_FROM)/3600));   // 멀수록 안개, 지평선 끝에서는 거의 사라짐
-    farCtx.globalAlpha=haze; farCtx.fillStyle='#efe9d6'; farCtx.fillRect(a.x,a.y,w+0.6,b.y-a.y);
+    farCtx.globalAlpha=haze; farCtx.fillStyle=NIGHT?'#1f2c40':'#efe9d6'; farCtx.fillRect(a.x,a.y,w+0.6,b.y-a.y);
     d0=d1;
   }
   farCtx.globalAlpha=1;
