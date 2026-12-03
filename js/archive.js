@@ -91,12 +91,23 @@ async function main(){
    선물한 책은 여기서 지울 수 있음(서버가 선물한 브라우저인지 확인) */
 function visitorId(){ try { return localStorage.getItem('peakaboo-visitor')||''; } catch(e){ return ''; } }
 function readObj(k,d){ try { const v=JSON.parse(localStorage.getItem(k)||d); return v&&typeof v==='object'?v:JSON.parse(d); } catch(e){ return JSON.parse(d); } }
+
+
+/* 선물 카드를 누르면 그 선물을 sessionStorage로 넘겨, 첫 화면이 목록을 기다리지 않고 바로 꿈을 엶 (guest.js guestFromHashSure) */
+let GIFT_BY_ID=new Map();
+document.addEventListener('click', e=>{
+  const a=e.target.closest && e.target.closest('.card.mine .cover'); if (!a) return;
+  const id=decodeURIComponent((a.getAttribute('href')||'').split('#book-g~')[1]||''); const g=GIFT_BY_ID.get(id);
+  if (g) try { sessionStorage.setItem('peakaboo-opengift', JSON.stringify(g)); } catch(err){}
+});
+
 /* 주인 화면: 받은 선물 (방문자가 여우에게 선물한 책 전부, 최근 것부터). 주인 기기면 지우기 */
 function ownerTok(){ try { return localStorage.getItem('peakaboo-owner')||''; } catch(e){ return ''; } }
 async function renderGifts(){
   let G={g:[],l:{}};
   try { const r=await fetch('/api/garden?do=guests',{cache:'no-store'}); if (r.ok) G=await r.json(); } catch(e){ return; }
   const list=(G.g||[]).slice().sort((a,b)=>b.t-a.t);
+  for (const g of list) GIFT_BY_ID.set(g.id,g);
   let read=0; try { read=+localStorage.getItem('peakaboo-giftsread')||0; } catch(e){}
   const sec=$('#gifts');
   sec.hidden=!list.length && location.hash!=='#gifts';
@@ -132,6 +143,7 @@ async function renderMine(V){
   let G={g:[],l:{}};
   try { const r=await fetch('/api/garden?do=guests',{cache:'no-store'}); if (r.ok) G=await r.json(); } catch(e){}
   const live=new Map((G.g||[]).map(g=>[g.id,g]));
+  for (const [k,g] of live) GIFT_BY_ID.set(k,g);
   const mine=readObj('peakaboo-mygifts','[]').filter(x=>live.has(x.id)).sort((a,b)=>b.t-a.t).map(x=>live.get(x.id));
   const likes=Object.entries(readObj('peakaboo-liked-info','{}')).filter(([k,v])=>v&&v.t).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
   $('#mine').hidden=false;
