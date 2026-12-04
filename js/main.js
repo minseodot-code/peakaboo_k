@@ -175,6 +175,7 @@ async function addToPile(i){
 }
 /* 더미의 책을 누르면: 여우가 자리로 가서 잠들고 그 책의 꿈을 다시 꿈 */
 async function dreamAgain(i, book){
+  resetSpeed();   // 새 동작은 늘 원래 속도로 시작 (앞의 건너뛰기가 이어지지 않게)
   if (mode!=='idle') return;
   mode='busy'; run++; stopMove(); hideHint();
   setPose('walk'); await moveTo(SEAT.x, SEAT.z, 170);
@@ -713,6 +714,7 @@ requestAnimationFrame(tick);
 async function fetchAndEat(chosen){ const book=await fetchAndSit(chosen); await eatAndSleep(book); }
 let seatedBook=null;   // 책을 들고 앉아 있는 중(단축키 1 뒤)이면 그 책
 async function fetchAndSit(chosen){
+  resetSpeed();   // 새 동작은 늘 원래 속도로 시작 (앞의 건너뛰기가 이어지지 않게)
   mode='busy'; run++; stopMove(); hideHint();
   let spine=chosen;
   if (!spine){
@@ -934,6 +936,7 @@ function clearDreamHash(){
 }
 /* 링크로 들어왔을 때: 여우는 이미 책을 먹고 잠든 상태에서 바로 꿈으로 */
 async function openFromLink(i, book){
+  resetSpeed();   // 새 동작은 늘 원래 속도로 시작 (앞의 건너뛰기가 이어지지 않게)
   mode='busy'; hideHint();
   const sp=i==null?null:shelf.querySelector(`.spine.real[data-b="${i}"]`);
   if (sp){ sp.classList.add('gone'); goneSet.add(sp.dataset.id); }
@@ -988,6 +991,7 @@ function renderDream(b){
 
 /* 꿈에서 깨기 */
 async function wake(){
+  resetSpeed();   // 새 동작은 늘 원래 속도로 시작 (앞의 건너뛰기가 이어지지 않게)
   if (mode!=='dream') return;
   if (!beforeWake()) return;          // 꿈 페이지에 쓰다 만 기록이 있으면 저장하거나 한 번 더 물음 (js/write.js)
   mode='waking'; stopZz(); if (revealIO) revealIO.disconnect(); clearDreamHash();
@@ -1345,8 +1349,9 @@ if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, 
 
 
 /* ---------- 단계 줄이기 ----------
-   1) 건너뛰기: 꽃·책을 누른 뒤 여우가 걸어가고·받아 먹고·잠드는 동안(mode 'busy') 아래쪽에 '건너뛰기' 버튼.
-      누르거나(화면 아무 곳 탭, → 키, 스페이스도 됨) 하면 skipAhead(): SPD를 크게 올려 남은 동작을 순식간에 지나가게 하고
+   1) 건너뛰기: 꽃·책을 누른 뒤 여우가 걸어가고·받아 먹고·잠드는 동안(mode 'busy') 화면 위 가운데에 '건너뛰기' 버튼(꽃이 피는 아래쪽을 누르다 잘못 눌리지 않게).
+      버튼을 누를 때(또는 → 키)만 건너뜀 — 화면을 한 번 더 누르거나 꽃을 두 번 눌러도 저절로 건너뛰지 않음(원래 속도·단계 그대로).
+      버튼은 동작이 시작되고 0.8초 뒤에 나타남(꽃을 두 번 누르다 갓 나타난 버튼을 잘못 누르지 않게). skipAhead(): SPD를 크게 올려 남은 동작을 순식간에 지나가게 하고
       진행 중인 wait·애니메이션도 바로 끝냄 → 꿈이 열리면(enterDream 끝) 또는 대기로 돌아오면 endSkip()으로 원래 속도
    2) 꿈 넘기기: 꿈 화면 아래 '◀ 이전 · 3 / 12 · 다음 ▶' (← → 키). 언덕에 핀 꽃 순서(내 책 꽃 pile → 손님 꽃)대로
       언덕으로 돌아가지 않고 바로 다음 책의 꿈을 펼침(switchDream). 기록을 쓰거나 고치는 중엔 숨김 */
@@ -1367,18 +1372,21 @@ function skipAhead(){
 function endSkip(){
   if (!skipping) return;
   skipping=false; SPD=BASE_SPD;
+  try { for (const a of document.getAnimations()) if (a.playbackRate===SKIP_SPD) a.playbackRate=1; } catch(e){}   // 계속 도는 애니메이션도 원래 빠르기로
 }
-skipBtn.addEventListener('click', e=>{ e.stopPropagation(); skipAhead(); });
-stage.addEventListener('pointerdown', ()=>{ if (!skipBtn.hidden) skipAhead(); });
+function resetSpeed(){ endSkip(); SPD=BASE_SPD; }
+skipBtn.addEventListener('click', e=>{ e.stopPropagation(); if (e.detail>1) return; skipAhead(); });   // 더블클릭의 두 번째 누름은 무시
 addEventListener('keydown', e=>{
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const t=e.target; if (t && (t.tagName==='TEXTAREA' || t.tagName==='INPUT' || t.tagName==='SELECT' || t.isContentEditable)) return;
-  if (!skipBtn.hidden && (e.key==='ArrowRight' || e.key===' ')){ e.preventDefault(); skipAhead(); return; }
+  if (!skipBtn.hidden && e.key==='ArrowRight'){ e.preventDefault(); skipAhead(); return; }
   if (mode==='dream' && (e.key==='ArrowRight' || e.key==='ArrowLeft') && !dreamNav.hidden){ e.preventDefault(); stepDream(e.key==='ArrowRight'?1:-1); }
 });
-(function watchSkip(){   // 버튼은 '여우가 뭔가 하는 중'일 때만 (가볍게 프레임마다 확인)
+let busySince=0;
+(function watchSkip(t){   // 버튼은 '여우가 뭔가 하는 중'이 0.8초 넘게 이어질 때만 (가볍게 프레임마다 확인)
   requestAnimationFrame(watchSkip);
-  const show=canSkip();
+  if (mode==='busy'){ if (!busySince) busySince=t||performance.now(); } else busySince=0;
+  const show=canSkip() && busySince && (t||performance.now())-busySince>800;
   if (show===skipBtn.hidden) skipBtn.hidden=!show;
   if (skipping && mode!=='busy' && mode!=='dream') endSkip();   // 꿈 말고 대기·앉음으로 끝난 경우
   if (mode==='dream' && typeof dreamNav!=='undefined'){             // 고쳐 쓰기를 열거나 닫으면 넘기기 버튼도 숨기거나 다시 보임

@@ -163,6 +163,7 @@ gf.addEventListener('submit', async e=>{
 });
 /* 여우가 선물 버튼 쪽에서 날아온 책을 받아 → 앉아서 읽고 → 먹고 잠들어 그 꿈을 꿈 → 깨면 손님 꽃 */
 async function receiveGift(g){
+  resetSpeed();
   const gb=guestBook(g);
   for (let k=0; k<60 && mode!=='idle' && mode!=='dream'; k++) await wait(250);   // 여우가 걸어오는 중이면 끝날 때까지 (최대 15초)
   if (mode!=='idle' || !imgOK || !POSES.carry){ GUESTS.push(g); renderGarden(); flash(`${g.name}님의 꽃이 언덕에 피었어요`); return; }

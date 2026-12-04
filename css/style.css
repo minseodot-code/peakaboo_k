@@ -496,7 +496,7 @@ body.night #langBtn button[aria-pressed="true"]{background:#e7ecf2;color:#1a2638
 #label{max-width:calc(100vw - 200px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 단계 줄이기: 건너뛰기 버튼 · 꿈 넘기기 (main.js 맨 아래) */
-#skipBtn{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:45;display:inline-flex;align-items:center;gap:8px;
+#skipBtn{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;display:inline-flex;align-items:center;gap:8px;
   font:600 14px/1 'Paperlogy',sans-serif;padding:11px 18px 11px 20px;border-radius:999px;cursor:pointer;
   color:#f3ede1;background:rgba(59,52,42,.82);border:1px solid rgba(243,237,225,.25);box-shadow:0 6px 18px rgba(40,30,20,.2);
   animation:skipIn .35s ease both}
@@ -504,7 +504,7 @@ body.night #langBtn button[aria-pressed="true"]{background:#e7ecf2;color:#1a2638
 #skipBtn svg{width:15px;height:15px;fill:currentColor}
 #skipBtn:hover{background:rgba(59,52,42,.95)}
 #skipBtn:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
-@keyframes skipIn{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes skipIn{from{opacity:0;transform:translate(-50%,-8px)}}
 body.night #skipBtn{background:rgba(231,236,242,.88);color:#1a2638}
 #dreamNav{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;padding:5px;border-radius:999px;
   background:rgba(14,20,34,.55);border:1px solid rgba(243,236,220,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto}
@@ -515,5 +515,5 @@ body.night #skipBtn{background:rgba(231,236,242,.88);color:#1a2638}
 #dreamNav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #dreamNav .dn-count{font:500 12px/1 'Paperlogy',sans-serif;color:rgba(239,233,220,.7);min-width:46px;text-align:center;letter-spacing:.04em}
 #dream.has-nav #dreamInner{padding-bottom:110px}
-@media (max-width:520px){ #dreamNav button span{display:none} #dreamNav button{padding:10px 13px} #skipBtn{bottom:92px} }
+@media (max-width:520px){ #dreamNav button span{display:none} #dreamNav button{padding:10px 13px} #skipBtn{top:62px} }
 @media (prefers-reduced-motion:reduce){ #skipBtn{animation:none} }
