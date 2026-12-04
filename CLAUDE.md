@@ -37,6 +37,8 @@
 4. 책 클릭 → `fetchAndEat(spine)` = `fetchAndSit()`(걸어가서 꺼냄 → 앉아서 읽음) + `eatAndSleep()`(먹음 → 잠 → 꿈). 기록 안 된 책이면 꿈 페이지에서 기록(js/write.js)
    - 단축키: `1` = fetchAndSit 후 앉은 채 기다림(mode 'seated'), `2` = 앉아 있으면 eatAndSleep, 서 있으면 처음부터 끝까지. 메모 칸에 글 쓰는 중엔 무시
 5. `enterDream(book)`: 머리 쪽으로 확대 + 물감 번지듯 꿈 화면 → 구절 순서대로 등장. 꿈 페이지(`renderDream()`)는 제목 · 작가 · 인상 깊은 문장(페이지 선택) · 메모. 메모는 책마다 `localStorage` `peakaboo-memo`에 저장(이 브라우저에만), 모음 페이지 카드에도 보임
+   - 단계 줄이기(main.js 맨 아래): 여우가 걸어가고·받아 먹고·잠드는 동안(mode 'busy') 아래쪽 `#skipBtn`(화면 탭·→·스페이스도) → `skipAhead()`가 `SPD`를 `SKIP_SPD`배로 올리고 진행 중인 `wait`(목록 `waits`)·애니메이션을 바로 끝냄 → 꿈이 다 열리면(`enterDream` 끝)·대기로 돌아오면 `endSkip()`. 그래서 시간은 늘 `wait()`·`ms/SPD`로 쓸 것(그냥 setTimeout을 쓰면 건너뛰기가 안 먹음)
+   - 꿈 넘기기: 꿈이 다 열린 뒤(`dreamReady`) 아래 `#dreamNav`(◀ 이전 꿈 · 3 / 12 · 다음 꿈 ▶, ← → 키) → `switchDream()`이 언덕으로 돌아가지 않고 다음 책의 꿈을 펼침. 순서는 `dreamList()` = 핀 꽃(pile) → 손님 꽃. 쓰기·고쳐 쓰기 중엔 숨김. 방금 처음 먹은 책에서 넘기면 그 꽃을 먼저 피워 둠
 6. `wake()`: 현실로 복귀 → `addToPile()`로 방금 꿈꾼 책이 입구 근처 '먹은 책 더미'로 날아가 쌓임 → 다시 대기
 - 책꽃: 먹은 책마다 언덕에 그 책 색의 꽃이 핌(`bloomFlower()`, 더미와 같은 `pile` 목록 사용). 꽃 모양·위치는 책 제목 해시로 고정(`flowerSpot()`). 그림은 `assets/flowers/f1~9.webp`, 꽃잎 마스크 `f1m~f9m.webp`(꽃잎에만 책 색을 곱함). 꽃을 누르면 `dreamAgain()`
 - 오른쪽 도구 버튼(`#tools`): 책 모양 = archive.html, 가위 = `askSnip()` → 확인 말풍선(`#snipAsk`, 자를 송이 수 드롭다운 `#snipCount`: 1~핀 꽃 수, 처음엔 전부) → `cutFlowers()`가 먼저 핀(pile 앞쪽) 꽃부터 그 수만큼 자름. 자른 꽃의 책만 pile에서 빠지고 나머지 꽃은 남음

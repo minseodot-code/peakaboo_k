@@ -270,7 +270,8 @@ const stage=$('#stage'), fox=$('#fox'), bob=$('#foxBob'), inner=$('#foxInner'),
       held=$('#held'), spread=held.querySelector('.spread'), shelf=$('#shelf'),
       hint=$('#hint'), dream=$('#dream'), ink=$('#ink'), dreamInner=$('#dreamInner'), toast=$('#toast');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SPD = RM ? 3 : 1;
+const BASE_SPD = RM ? 3 : 1;
+let SPD = BASE_SPD;   // 건너뛰기(skipAhead) 동안만 크게 → 걷기·먹기·잠들기·꿈 열기가 한꺼번에 빨리 지나감
 // 여우 그림과 같은 수채 톤: 회청·모래·크림·흐린 장미·세이지·옅은 갈색
 const PALETTE=['#8FA2B3','#7D8FA0','#A9B6C0','#C9A46A','#D6BF95','#E2D3B4','#C79A8E','#B48478','#A4AE92','#8E9C85','#9C7C5E','#B39573','#7F9894','#A7A196'];
 const BEHAV={crawl:'walking',walk:'walking',carry:'walking',reach:'reaching',reachSit:'reaching',eat:'chewing',sleep:'sleeping',rest:'resting'};
@@ -283,7 +284,8 @@ const ZDEEP = -600, ZFRONT = 130;     // 여우가 걸을 수 있는 앞뒤 한�
 let cam = 0;                          // 방 안쪽으로 들어간 거리
 const SEAT = {x:-90, z:60};           // 책 먹는 자리
 let x=0, z=0, facing='left', pose='crawl', mode='intro', run=0, curAnim=null, pending=false, eaten=0, zzTimer=null, zoomAnim=null, inkAnim=null;
-const wait = ms => new Promise(r=>setTimeout(r, ms/SPD));
+const waits=new Set();   // 진행 중인 wait: 건너뛰기를 누르면 바로 끝냄
+const wait = ms => new Promise(r=>{ const w={r}; w.id=setTimeout(()=>{ waits.delete(w); r(); }, ms/SPD); waits.add(w); });
 const foxW = () => fox.offsetWidth;
 const rand = (a,b) => a + Math.random()*(b-a);
 
@@ -856,6 +858,7 @@ function stopZz(){ clearInterval(zzTimer); zzTimer=null; }
 let dreamSeq=0;               // 꿈마다 번호: 도중에 깨면 이전 꿈의 남은 연출을 멈추는 데 씀
 async function enterDream(book){
   mode='dream'; eaten++; lastDreamBook=BOOKS.indexOf(book); if (lastDreamBook<0) lastDreamBook=null;
+  navBook=book; dreamReady=false;   // 꿈 넘기기: '지금 몇 번째'를 바로 알고, 꿈이 다 열린 뒤에만 보이게
   const my=++dreamSeq;
   const hp=headPoint(); const cx=hp.x, cy=hp.y;
   renderDream(book); tintDream(book); setDreamHash(book);
@@ -870,6 +873,7 @@ async function enterDream(book){
   try { await inkAnim.finished; } catch(e){ return; }
   if (my!==dreamSeq || mode!=='dream') return;
   dream.style.filter='none'; stopZz();
+  endSkip(); dreamReady=true; updateDreamNav(book);
   revealOnScroll(my);
 }
 
@@ -987,6 +991,7 @@ async function wake(){
   if (mode!=='dream') return;
   if (!beforeWake()) return;          // 꿈 페이지에 쓰다 만 기록이 있으면 저장하거나 한 번 더 물음 (js/write.js)
   mode='waking'; stopZz(); if (revealIO) revealIO.disconnect(); clearDreamHash();
+  dreamReady=false; dreamNav.hidden=true; dream.classList.remove('has-nav');
   const fade=dream.animate([{opacity:1},{opacity:0}],{duration:800/SPD,easing:'ease',fill:'forwards'});
   if (zoomAnim){ zoomAnim.cancel(); }
   const back=stage.animate([{transform:'scale(3)',filter:'blur(10px)'},{transform:'scale(1)',filter:'blur(0px)'}],{duration:1100/SPD,easing:'cubic-bezier(.4,0,.2,1)'});
@@ -1337,3 +1342,94 @@ function loadDebug(){
 addEventListener('hashchange', ()=>{ if (location.hash==='#debug') loadDebug(); else if (window.FoxDebug) FoxDebug.hide(); });
 // 글꼴은 최대 2.5초만 기다림 (느린 휴대폰 데이터에서 시작이 멈추지 않게)
 if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,2500))]).then(start); else start();
+
+
+/* ---------- 단계 줄이기 ----------
+   1) 건너뛰기: 꽃·책을 누른 뒤 여우가 걸어가고·받아 먹고·잠드는 동안(mode 'busy') 아래쪽에 '건너뛰기' 버튼.
+      누르거나(화면 아무 곳 탭, → 키, 스페이스도 됨) 하면 skipAhead(): SPD를 크게 올려 남은 동작을 순식간에 지나가게 하고
+      진행 중인 wait·애니메이션도 바로 끝냄 → 꿈이 열리면(enterDream 끝) 또는 대기로 돌아오면 endSkip()으로 원래 속도
+   2) 꿈 넘기기: 꿈 화면 아래 '◀ 이전 · 3 / 12 · 다음 ▶' (← → 키). 언덕에 핀 꽃 순서(내 책 꽃 pile → 손님 꽃)대로
+      언덕으로 돌아가지 않고 바로 다음 책의 꿈을 펼침(switchDream). 기록을 쓰거나 고치는 중엔 숨김 */
+const SKIP_SPD=14;
+let skipping=false;
+const skipBtn=document.createElement('button');
+skipBtn.type='button'; skipBtn.id='skipBtn'; skipBtn.hidden=true;
+skipBtn.innerHTML='<span>건너뛰기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z"/></svg>';
+skipBtn.setAttribute('aria-label','건너뛰고 바로 꿈 보기');
+document.body.appendChild(skipBtn);
+function canSkip(){ return mode==='busy' && !skipping && snipAsk.hidden && !document.body.classList.contains('gifting') && !document.querySelector('#giftCard.show') && !document.querySelector('#giveLayer'); }
+function skipAhead(){
+  if (!canSkip()) return;
+  skipping=true; SPD=BASE_SPD*SKIP_SPD; skipBtn.hidden=true;
+  for (const w of [...waits]){ clearTimeout(w.id); waits.delete(w); w.r(); }          // 기다리던 것들 바로 끝
+  try { for (const a of document.getAnimations()) if (a.playState==='running') a.playbackRate=SKIP_SPD; } catch(e){}
+}
+function endSkip(){
+  if (!skipping) return;
+  skipping=false; SPD=BASE_SPD;
+}
+skipBtn.addEventListener('click', e=>{ e.stopPropagation(); skipAhead(); });
+stage.addEventListener('pointerdown', ()=>{ if (!skipBtn.hidden) skipAhead(); });
+addEventListener('keydown', e=>{
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t=e.target; if (t && (t.tagName==='TEXTAREA' || t.tagName==='INPUT' || t.tagName==='SELECT' || t.isContentEditable)) return;
+  if (!skipBtn.hidden && (e.key==='ArrowRight' || e.key===' ')){ e.preventDefault(); skipAhead(); return; }
+  if (mode==='dream' && (e.key==='ArrowRight' || e.key==='ArrowLeft') && !dreamNav.hidden){ e.preventDefault(); stepDream(e.key==='ArrowRight'?1:-1); }
+});
+(function watchSkip(){   // 버튼은 '여우가 뭔가 하는 중'일 때만 (가볍게 프레임마다 확인)
+  requestAnimationFrame(watchSkip);
+  const show=canSkip();
+  if (show===skipBtn.hidden) skipBtn.hidden=!show;
+  if (skipping && mode!=='busy' && mode!=='dream') endSkip();   // 꿈 말고 대기·앉음으로 끝난 경우
+  if (mode==='dream' && typeof dreamNav!=='undefined'){             // 고쳐 쓰기를 열거나 닫으면 넘기기 버튼도 숨기거나 다시 보임
+    const ed=!!dreamInner.querySelector('.ed-title');
+    if (ed!==dreamNav._ed){ dreamNav._ed=ed; updateDreamNav(); }
+  }
+})();
+
+/* 꿈 넘기기 */
+const dreamNav=document.createElement('nav');
+dreamNav.id='dreamNav'; dreamNav.hidden=true; dreamNav.setAttribute('aria-label','꿈 넘기기');
+dreamNav.innerHTML='<button type="button" class="dn-prev" aria-label="이전 꿈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>이전 꿈</span></button><span class="dn-count" data-notr></span><button type="button" class="dn-next" aria-label="다음 꿈"><span>다음 꿈</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+dream.appendChild(dreamNav);
+let navBook=null, dreamReady=false;
+function dreamList(){
+  const own=pile.map(i=>BOOKS[i]).filter(Boolean);
+  const guests=(typeof GUESTS!=='undefined'&&typeof guestBook==='function')?GUESTS.map(guestBook):[];
+  return [...own, ...guests];
+}
+const slugOf=b=>b&&(b.guest?b.id:bookSlug(b));
+function updateDreamNav(book){
+  navBook=book||navBook;
+  const list=dreamList(), editing=!!dreamInner.querySelector('.ed-title');
+  const at=list.findIndex(b=>slugOf(b)===slugOf(navBook));
+  const show=dreamReady && !editing && list.length>1 && mode==='dream';
+  dreamNav.hidden=!show; dream.classList.toggle('has-nav', show);
+  if (!show) return;
+  dreamNav.querySelector('.dn-count').textContent = at>=0 ? `${at+1} / ${list.length}` : '';   // 아직 꽃이 안 핀 책(방금 받은 선물 등)은 번호 없이
+}
+async function switchDream(book){
+  if (mode!=='dream' || !book) return;
+  if (!dreamReady || dreamInner.querySelector('.ed-title')) return;          // 꿈이 다 열리기 전·쓰는 중엔 넘기지 않음
+  if (lastDreamBook!=null && !pile.includes(lastDreamBook)){                 // 방금 처음 먹은 책이면 꽃을 먼저 피워 둠 (깰 때 하던 일)
+    pile.push(lastDreamBook); savePile(); recordArchive([lastDreamBook]); renderPile(); renderGarden();
+  }
+  const my=++dreamSeq;
+  await dreamInner.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-10px)'}],{duration:220,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+  if (my!==dreamSeq || mode!=='dream') return;
+  lastDreamBook=BOOKS.indexOf(book); if (lastDreamBook<0) lastDreamBook=null;
+  renderDream(book); tintDream(book); setDreamHash(book); ink.scrollTop=0;
+  dream.style.filter='none'; stopZz();
+  dreamInner.getAnimations().forEach(a=>a.cancel());
+  dreamInner.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
+  updateDreamNav(book);
+  revealOnScroll(my);
+}
+function stepDream(d){
+  const list=dreamList(); if (list.length<2) return;
+  const at=list.findIndex(b=>slugOf(b)===slugOf(navBook));
+  const next=list[((at<0?(d>0?-1:0):at)+d+list.length)%list.length];
+  switchDream(next);
+}
+dreamNav.querySelector('.dn-prev').addEventListener('click', ()=>stepDream(-1));
+dreamNav.querySelector('.dn-next').addEventListener('click', ()=>stepDream(1));
