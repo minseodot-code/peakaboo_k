@@ -16,6 +16,11 @@ header p{color:#7a6e5c;margin:0 0 36px;font-size:15px}
   border:1px solid rgba(91,67,48,.28);background:rgba(250,245,233,.9) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7d69' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") 15px 50%/18px no-repeat}
 .search input:focus{outline:none;border-color:#8a9ba8;box-shadow:0 0 0 3px rgba(138,155,168,.25)}
 .search input::placeholder{color:#a3967f}
+/* 장르로 골라 보기 */
+.genre-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gb{font:inherit;font-size:14px;min-height:36px;padding:0 16px;border-radius:999px;cursor:pointer;color:#4a3f32;background:rgba(250,245,233,.9);border:1px solid rgba(91,67,48,.28)}
+.gb[aria-pressed="true"]{background:#3B342A;border-color:#3B342A;color:#f3ede1}
+.gb:focus-visible{outline:2px solid #8a9ba8;outline-offset:2px}
 #found{margin:10px 4px 0;font-size:13px;color:#7a6e5c;min-height:1em}
 #found:empty{display:none}
 .card[hidden]{display:none}

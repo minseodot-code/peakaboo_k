@@ -64,6 +64,7 @@ function renderEditor(b){
     <p class="ed-kick rv">${draft?'방금 먹은 책을 기록해 주세요':'기록 고쳐 쓰기'}</p>
     <input class="ed-title rv" maxlength="80" placeholder="책 이름" aria-label="책 이름" autocomplete="off">
     <input class="ed-author rv" maxlength="60" placeholder="작가" aria-label="작가" autocomplete="off">
+    <div class="ed-genre rv"><span class="dlabel">장르 <small>꽃 모양이 돼요</small></span>${genrePicker('edGenre', b.genre)}</div>
     <h2 class="dlabel rv">인상 깊은 문장 <small>페이지는 적지 않아도 돼요</small></h2>
     <div class="ed-quotes rv"></div>
     <button type="button" class="ed-addq rv">+ 구절 더하기</button>
@@ -90,7 +91,7 @@ function renderEditor(b){
 function readEditor(){
   const $d=s=>dreamInner.querySelector(s);
   if (!$d('.ed-title')) return null;
-  return { title:$d('.ed-title').value.trim(), author:$d('.ed-author').value.trim(), memo:$d('#memo').value.trim(),
+  return { title:$d('.ed-title').value.trim(), author:$d('.ed-author').value.trim(), memo:$d('#memo').value.trim(), genre:pickedGenre(dreamInner,'edGenre'),
     quotes:[...dreamInner.querySelectorAll('.ed-q')].map(r=>({t:r.querySelector('textarea').value.trim(), p:r.querySelector('input').value.trim()})).filter(q=>q.t) };
 }
 function saveFromDream(b){
@@ -102,7 +103,7 @@ function saveFromDream(b){
   const others=list.filter((_,i)=>i!==oldIdx);
   const slug=(old && titleSlug(old)===titleSlug(f)) ? bookSlug(old) : uniqueSlug(titleSlug(f), others);
   const same=others.filter(x=>titleSlug(x)===titleSlug(f)).length;   // 같은 이름으로 먼저 남긴 기록 수
-  const book={...(old||{}), id:slug, title:f.title, author:f.author, quotes:f.quotes, color:b.color||'#B39573', t:(old&&old.t)||Date.now()};
+  const book={...(old||{}), id:slug, title:f.title, author:f.author, quotes:f.quotes, genre:f.genre, color:b.color||'#B39573', t:(old&&old.t)||Date.now()};
   delete book.draft;
   if (oldIdx>=0){ const from=bookSlug(list[oldIdx]); list[oldIdx]=book; if (from!==slug) migrateSlug(from, slug); }
   else list.unshift(book);                                   // 새 기록은 책장 맨 앞 칸에

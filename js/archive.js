@@ -2,7 +2,7 @@
    여우가 먹은 책 기록(localStorage 'peakaboo-archive')과 받은 꽃다발('peakaboo-bouquets')을 보여줌.
    책을 누르면 index.html#book-제목 으로 가서 그 책의 꿈을 바로 펼침. 꽃 모양·색은 main.js 와 같은 계산 */
 const ARCHIVE_KEY='peakaboo-archive', BOUQUET_KEY='peakaboo-bouquets', PILE_KEY='peakaboo-pile', MEMO_KEY='peakaboo-memo';
-const FLOWERS=['f1','f2','f3','f4','f5','f6','f7','f8','f9'], FLOWER_AR={f1:.493,f2:.31,f3:.403,f4:.303,f5:.923,f6:.573,f7:.863,f8:.43,f9:.947};
+const FLOWER_AR={f1:.493,f2:.31,f3:.403,f4:.303,f5:.923,f6:.573,f7:.863,f8:.43,f9:.947};
 const PALETTE=['#8FA2B3','#7D8FA0','#A9B6C0','#C9A46A','#D6BF95','#E2D3B4','#C79A8E','#B48478','#A4AE92','#8E9C85','#9C7C5E','#B39573','#7F9894','#A7A196'];
 const $=s=>document.querySelector(s);
 function hash(str){ let h=2166136261; for (const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
@@ -23,20 +23,29 @@ function bloomColor(css){
   if (d){ s=d/(1-Math.abs(2*l-1)); hu=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4; hu*=60; if (hu<0) hu+=360; }
   return `hsl(${hu.toFixed(0)} ${Math.round(Math.min(.7,Math.max(.5,s*1.8))*100)}% ${Math.round(Math.min(.6,Math.max(.5,l))*100)}%)`;
 }
-function flowerHTML(slug, color, h){
+/* 꽃 모양은 장르로 (js/genre.js genreFlower, main.js flowerType 과 같음). 장르가 없으면 '그 밖에' 꽃 */
+function flowerHTML(slug, color, h, genre){
   color=bloomColor(color);
-  const f=FLOWERS[hash(slug+'#flower')%FLOWERS.length], w=Math.round(h*FLOWER_AR[f]);
+  const f=genreFlower(genre), w=Math.round(h*FLOWER_AR[f]);
   return `<span class="fl" style="width:${w}px;height:${h}px;background-image:url(assets/flowers/${f}.webp);--c:${color}"><i style="-webkit-mask-image:url(assets/flowers/${f}m.webp);mask-image:url(assets/flowers/${f}m.webp)"></i></span>`;
 }
 /* 검색: 띄어쓰기로 나눈 낱말이 모두 들어 있는 기록만 보여줌 (책 이름·작가·구절·메모, 대소문자 무시) */
 function ordinal(n){ return (['첫','두','세','네','다섯','여섯','일곱','여덟','아홉','열'][n-1]||n)+' 번째'; }
 function norm(s){ return String(s||'').normalize('NFC').toLowerCase(); }
 let total=0;
+/* 장르로 골라 보기: 전체 · 소설 · 시 · 에세이 · 그 밖에 (먹은 책 카드, 검색과 함께 적용) */
+let genreSel='all';
 function applySearch(){
   const words=norm($('#q').value).split(/\s+/).filter(Boolean); let n=0;
-  for (const c of document.querySelectorAll('#books .card')){ const ok=words.every(w=>c.dataset.q.includes(w)); c.hidden=!ok; if (ok) n++; }
-  $('#found').textContent = !words.length ? '' : n ? `'${$('#q').value.trim()}' 검색 결과 ${n}개` : `'${$('#q').value.trim()}'이(가) 들어간 기록이 없어요`;
+  for (const c of document.querySelectorAll('#books .card')){ const ok=words.every(w=>c.dataset.q.includes(w)) && (genreSel==='all'||c.dataset.genre===genreSel); c.hidden=!ok; if (ok) n++; }
+  $('#found').textContent = !words.length ? (genreSel!=='all' && !n ? `${genreLabel(genreSel)} 기록이 아직 없어요` : '') : n ? `'${$('#q').value.trim()}' 검색 결과 ${n}개` : `'${$('#q').value.trim()}'이(가) 들어간 기록이 없어요`;
 }
+$('#genreBar').innerHTML=[{k:'all',label:'전체'},...GENRES].map(g=>`<button type="button" class="gb" data-g="${g.k}" aria-pressed="${g.k==='all'}">${g.label}</button>`).join('');
+$('#genreBar').addEventListener('click', e=>{
+  const b=e.target.closest('.gb'); if (!b) return; genreSel=b.dataset.g;
+  $('#genreBar').querySelectorAll('.gb').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  applySearch();
+});
 $('#q').addEventListener('input', applySearch);
 $('#q').addEventListener('keydown', e=>{ if (e.key==='Escape' && $('#q').value){ $('#q').value=''; applySearch(); } });
 async function main(){
@@ -63,8 +72,8 @@ async function main(){
     const {b}=bySlug.get(r.s), q=(b.quotes&&b.quotes[0])||{t:'',p:''}, c=color(r.s);
     const memo=memos[r.s]!=null?memos[r.s]:(b.note||'');
     const hay=[b.title,b.author,...(b.quotes||[]).map(x=>x&&x.t),memo].filter(Boolean).join('\n');
-    return `<a class="card" href="${viewHome()}#book-${encodeURIComponent(r.s)}" style="--c:${c}" data-q="${esc(norm(hay))}">
-      <span class="flw">${flowerHTML(r.s,c,92)}</span>
+    return `<a class="card" href="${viewHome()}#book-${encodeURIComponent(r.s)}" style="--c:${c}" data-q="${esc(norm(hay))}" data-genre="${genreOf(b)}">
+      <span class="flw">${flowerHTML(r.s,c,92,b.genre)}</span>
       <span class="txt">
         <strong>${esc(b.title)}</strong>
         <em>${esc(b.author||'')}</em>
@@ -79,7 +88,7 @@ async function main(){
     $('#bqSec').hidden=false;
     $('#bouquets').innerHTML=bqs.map(q=>{
       const sl=(q.b||[]).filter(s=>bySlug.has(s));
-      return `<li><span class="bunch" aria-hidden="true">${sl.map((s,k)=>`<span style="transform:rotate(${((k-(sl.length-1)/2)*12).toFixed(0)}deg)">${flowerHTML(s,color(s),58)}</span>`).join('')}</span>
+      return `<li><span class="bunch" aria-hidden="true">${sl.map((s,k)=>`<span style="transform:rotate(${((k-(sl.length-1)/2)*12).toFixed(0)}deg)">${flowerHTML(s,color(s),58,(bySlug.get(s).b||{}).genre)}</span>`).join('')}</span>
         <span><b>${dateFmt.format(q.t)} · ${sl.length}송이</b><br><small>${sl.map(s=>esc(bySlug.get(s).b.title)).join(' · ')}</small></span></li>`;
     }).join('');
   }
@@ -115,9 +124,9 @@ async function renderGifts(){
   const canDel=(()=>{ try { return localStorage.getItem('peakaboo-owned')==='1'; } catch(e){ return false; } })();
   $('#giftList').innerHTML = list.length ? list.map(g=>{
     const sl='g~'+g.id, n=(G.l||{})[sl+'#'+hash(String(g.quote)).toString(36)]||0;
-    return `<div class="card mine" style="--c:${esc(g.color)}">
+    return `<div class="card mine" style="--c:${esc(g.color)}" data-genre="${genreOf(g)}">
       <a class="cover" href="./#book-${encodeURIComponent(sl)}" aria-label="${esc(g.title)} 꿈 보기"></a>
-      <span class="flw">${flowerHTML(sl,g.color,92)}</span>
+      <span class="flw">${flowerHTML(sl,g.color,92,g.genre)}</span>
       <span class="txt">
         ${g.t>read?'<span class="new">새 선물</span>':''}
         <strong>${esc(g.title)}</strong>
@@ -151,9 +160,9 @@ async function renderMine(V){
   $('#myGiftsN').textContent=mine.length?mine.length+'권':''; $('#myLikesN').textContent=likes.length?likes.length+'개':'';
   $('#myGifts').innerHTML=mine.map(g=>{
     const sl='g~'+g.id, n=(G.l||{})[sl+'#'+hash(String(g.quote)).toString(36)]||0;
-    return `<div class="card mine" style="--c:${esc(g.color)}">
+    return `<div class="card mine" style="--c:${esc(g.color)}" data-genre="${genreOf(g)}">
       <a class="cover" href="${viewHome()}#book-${encodeURIComponent(sl)}" aria-label="${esc(g.title)} 꿈 보기"></a>
-      <span class="flw">${flowerHTML(sl,g.color,92)}</span>
+      <span class="flw">${flowerHTML(sl,g.color,92,g.genre)}</span>
       <span class="txt">
         <strong>${esc(g.title)}</strong>
         <em>${esc(g.author||'')}</em>

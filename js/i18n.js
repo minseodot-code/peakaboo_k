@@ -89,12 +89,18 @@ const DICT_EN={
   '아직 받은 선물이 없어요. 보기 전용 링크를 친구에게 보내 보세요.':'No gifts yet. Try sending the view-only link to a friend.',
   '정말 지울까요? 한 번 더 누르면 언덕의 꽃도 사라져요':'Really delete? Press again and its flower disappears too',
   '지우지 못했어요 · 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요':"Couldn't delete · check that this device is connected as the garden's owner",'지우지 못했어요':"Couldn't delete",'다시 눌러 주세요':'please press again',
+  '소설':'Fiction','시':'Poetry','에세이':'Essay','그 밖에':'Other','전체':'All','장르':'Genre','어떤 책이에요?':'What kind of book?','꽃 모양이 돼요':'sets the flower shape',
+  '이 선물의 장르':"This gift's genre",'장르로 골라 보기':'Filter by genre',
+  '장르를 바꾸지 못했어요. 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요':"Couldn't change the genre. Check that this device is connected as the garden's owner",
 };
 const ORD=['첫','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
 const ord=w=>{ const n=ORD.indexOf(w)+1||+w; return n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th'); };
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const date=(m,d)=>MON[m-1]+' '+d;
 const PAT_EN=[
+  [/^장르를 '(.+)'\(으\)로 바꿨어요$/, (_,g)=>`Genre changed to '${g}'`],
+  [/^언덕의 꽃 모양도 바뀌어요$/, ()=>'the flower on the hill changes too'],
+  [/^(.+) 기록이 아직 없어요$/, (_,g)=>`No ${g} entries yet`],
   [/^(.+)님이 여우에게 선물한 책$/, (_,n)=>`A book ${n} gave the fox`],
   [/^(.+)님의 선물$/, (_,n)=>`gift from ${n}`],
   [/^(.+)님이 선물한 (.+) 꽃: 꿈꾸기$/, (_,n,t)=>`${t}, a flower from ${n}: dream it`],
@@ -293,7 +299,10 @@ const DICT_FR={
   "정말 지울까요? 한 번 더 누르면 언덕의 꽃도 사라져요":"Vraiment supprimer ? Appuyez encore : sa fleur disparaîtra aussi",
   "지우지 못했어요 · 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요":"Échec de la suppression · vérifiez que cet appareil est connecté comme propriétaire",
   "지우지 못했어요":"Échec de la suppression",
-  "다시 눌러 주세요":"appuyez de nouveau"
+  "다시 눌러 주세요":"appuyez de nouveau",
+  '소설':'Roman','시':'Poésie','에세이':'Essai','그 밖에':'Autre','전체':'Tout','장르':'Genre','어떤 책이에요?':'Quel genre de livre ?','꽃 모양이 돼요':'donne la forme de la fleur',
+  '이 선물의 장르':'Genre de ce cadeau','장르로 골라 보기':'Trier par genre',
+  '장르를 바꾸지 못했어요. 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요':"Impossible de changer le genre. Vérifiez que cet appareil est connecté comme propriétaire du jardin",
 };
 
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -301,6 +310,9 @@ const dateFr=(m,d)=>(+d===1?'1er':d)+' '+MOIS[m-1];
 const ordFr=w=>{ const n=ORD.indexOf(w)+1||+w; return n===1?'1re':n+'e'; };
 const pl=(k,one,many)=>(+k>1?many:one);
 const PAT_FR=[
+  [/^장르를 '(.+)'\(으\)로 바꿨어요$/, (_,g)=>`Genre changé : « ${g} »`],
+  [/^언덕의 꽃 모양도 바뀌어요$/, ()=>'la fleur sur la colline change aussi'],
+  [/^(.+) 기록이 아직 없어요$/, (_,g)=>`Pas encore de lecture : ${g}`],
   [/^(.+)님이 여우에게 선물한 책$/, (_,n)=>`Un livre offert au renard par ${n}`],
   [/^(.+)님의 선물$/, (_,n)=>`cadeau de ${n}`],
   [/^(.+)님이 선물한 (.+) 꽃: 꿈꾸기$/, (_,n,t)=>`${t}, une fleur de ${n} : en rêver`],

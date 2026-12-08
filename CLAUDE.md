@@ -22,6 +22,10 @@
 - `assets/book/` — 손으로 그린 책 한 권(미드저니): 날아가는 책 `fly_a`(옆)·`fly_b`(비스듬히)·`fly_c`(표지), 먹은 책 더미 `lay`(눕힌 책). 표지는 무색이고 `*_mask.webp`(투명도 = 표지 모양)로 책 색을 곱해 입힘. 날아가는 책은 `makeFlyBook(color, views)` + `swapViews()`가 방향 그림을 차례로 바꿔 보여줌. 더미 책 버튼은 책 두께만큼의 띠이고 그림(::before/::after)은 그 위로 올라옴. 마스크는 꼭 투명도로 만들 것 (회색조 그림이면 네모 판으로 칠해짐)
 - `assets/books/*.webp` — 손으로 그린 책등 그림. `js/main.js`의 `PAINTED`(파일 이름, 가로/세로 비율 ar, 평균 색 c) 목록에서 골라 책장을 채움. 새 책등을 추가하면 파일을 넣고 `PAINTED`에 한 줄 추가
 
+- `js/genre.js` — 책 장르(두 html에서 share.js 앞에 로드): 소설 `novel`=f5 · 시 `poem`=f3 · 에세이 `essay`=f6 · 그 밖에 `etc`=f1. 장르가 꽃 모양을 정하고 색은 책 색 그대로. 장르 없는 예전 책·선물은 '그 밖에'(`genreOf()`). 남는 꽃 f2 f4 f7 f8 f9는 나중에 소설 세부 장르용
+  - 내 책: `b.genre`, 쓰기·고쳐 쓰기 화면 `.ed-genre`(`genrePicker('edGenre')`) → `saveFromDream()`이 저장. 서버 `clean()`이 `k[].genre`를 남김
+  - 선물: 선물 창 `.gf-genre`(`genre`, 기본 '그 밖에') → 서버 `?do=gift`가 `g.genre` 저장. 주인 기기에서 손님 꽃 꿈을 열면 '이 선물의 장르'(`giftGenre`) → `?do=setgenre`(주인만) → 언덕 꽃 다시 그림
+  - 꿈 페이지에 장르 표시(`.dgenre`, '그 밖에'는 안 보임). 모음 페이지 검색창 아래 장르로 골라 보기(`#genreBar`, 먹은 책 카드 `data-genre`)
 - 글꼴: 페이퍼로지 하나만 씀(`assets/fonts/paperlogy-400-v1.woff2`, 굵게 `paperlogy-700-v1.woff2`, OFL, 출처·조건은 `assets/fonts/README.md`). 한글 전부·영어·프랑스어 악센트까지 있어 세 언어 모두 이 글꼴로 보임. @font-face는 css/style.css·css/archive.css 맨 위, 두 html에서 preload. 외부 글꼴(구글 폰트·CDN) 링크를 넣지 말고, 새 글꼴을 고를 땐 한글 11,172자와 프랑스어 악센트(é à ç « »)가 다 있는지 확인할 것
 
 - 한국어/English/Français: `js/i18n.js`(두 html에서 다른 js보다 먼저). 언어 = ?lang=ko|en|fr > localStorage `peakaboo-lang` > 브라우저 언어(프랑스어면 fr, 한국어 아니면 en). 오른쪽 위 세 칸 버튼 `#langBtn`(한·EN·FR). 사전은 `DICT_EN`·`DICT_FR`, 숫자·이름 든 문장은 `PAT_EN`·`PAT_FR`, 언어를 바꿀 땐 원래 글자로 되돌린 뒤 다시 바꿈. 코드 속 한국어 문구는 그대로 두고, 화면 글자(텍스트·aria-label·title·placeholder)를 `DICT`(통째로)·`PATTERNS`(숫자·이름이 든 문장)로 바꿈, MutationObserver가 새 글자도 바꾸고 한국어로 돌리면 원래대로. ' · '로 이은 문구는 조각마다. 책 이름·작가·밑줄 문장·메모·선물 내용은 번역 안 함(`NO_TR`). **새 화면 문구를 추가하면 i18n.js의 DICT_EN·DICT_FR(또는 PAT_EN·PAT_FR)에 영어·프랑스어를 함께 넣을 것**
@@ -40,11 +44,11 @@
    - 단계 줄이기(main.js 맨 아래): 여우가 걸어가고·받아 먹고·잠드는 동안(mode 'busy') 화면 위 가운데 `#skipBtn`(동작이 0.8초 이어진 뒤에 나타남, 버튼이나 → 키로만 — 화면 탭·꽃 두 번 누르기로는 건너뛰지 않음) → `skipAhead()`가 `SPD`를 `SKIP_SPD`배로 올리고 진행 중인 `wait`(목록 `waits`)·애니메이션을 바로 끝냄 → 꿈이 다 열리면(`enterDream` 끝)·대기로 돌아오면 `endSkip()`. 그래서 시간은 늘 `wait()`·`ms/SPD`로 쓸 것(그냥 setTimeout을 쓰면 건너뛰기가 안 먹음)
    - 꿈 넘기기: 꿈이 다 열린 뒤(`dreamReady`) 아래 `#dreamNav`(◀ 이전 꿈 · 3 / 12 · 다음 꿈 ▶, ← → 키) → `switchDream()`이 언덕으로 돌아가지 않고 다음 책의 꿈을 펼침. 순서는 `dreamList()` = 핀 꽃(pile) → 손님 꽃. 쓰기·고쳐 쓰기 중엔 숨김. 방금 처음 먹은 책에서 넘기면 그 꽃을 먼저 피워 둠
 6. `wake()`: 현실로 복귀 → `addToPile()`로 방금 꿈꾼 책이 입구 근처 '먹은 책 더미'로 날아가 쌓임 → 다시 대기
-- 책꽃: 먹은 책마다 언덕에 그 책 색의 꽃이 핌(`bloomFlower()`, 더미와 같은 `pile` 목록 사용). 꽃 모양·위치는 책 제목 해시로 고정(`flowerSpot()`). 그림은 `assets/flowers/f1~9.webp`, 꽃잎 마스크 `f1m~f9m.webp`(꽃잎에만 책 색을 곱함). 꽃을 누르면 `dreamAgain()`
+- 책꽃: 먹은 책마다 언덕에 그 책 색의 꽃이 핌(`bloomFlower()`, 더미와 같은 `pile` 목록 사용). 꽃 위치는 책 이름표 해시로 고정(`flowerSpot()`), **꽃 모양은 장르로 정함**(아래 '장르'). 그림은 `assets/flowers/f1~9.webp`, 꽃잎 마스크 `f1m~f9m.webp`(꽃잎에만 책 색을 곱함). 꽃을 누르면 `dreamAgain()`
 - 오른쪽 도구 버튼(`#tools`): 책 모양 = archive.html, 가위 = `askSnip()` → 확인 말풍선(`#snipAsk`, 자를 송이 수 드롭다운 `#snipCount`: 1~핀 꽃 수, 처음엔 전부) → `cutFlowers()`가 먼저 핀(pile 앞쪽) 꽃부터 그 수만큼 자름. 자른 꽃의 책만 pile에서 빠지고 나머지 꽃은 남음
   - `cutFlowers()`: 여우가 가까운 꽃부터 찾아가(바로 옆 120px 안의 꽃은 그 자리에서 이어서) 가위로 자름: snip 포즈(r_snip_open ↔ r_snip_shut, `snipFlower()`), 가위 날이 맞물리는 곳 `SNIP_AT`이 꽃줄기에 오도록 `snipReach()`만큼 옆에 섬(오른쪽 끝·더미 근처 꽃은 반대편). 잘린 꽃은 떠올라 여우 품으로 → 화면 앞(`GIVE`)으로 나와 빈 꽃다발을 든 포즈(`give` = r_give)가 되면 꽃이 한 송이씩 꽂힘. 꽃은 여우 안의 층(`makeGiveLayer()`, #giveLayer)에 그려지고 그 위를 앞쪽 포장지·앞발 그림(r_give_front)이 덮음. 꽃 꽂는 점은 `GIVE_STEM`(그림 비율) → `giveBouquet()`: 카메라(#stage)가 꽃다발 쪽으로 확대 → '꽃다발 받기'(또는 Esc)로 받으면 꽃다발만(r_give_wrap + r_give_wrapfront + 꽃) 화면 아래로 내려가고 여우는 빈손(stand)으로 꾸벅. 꽃밭과 `pile`은 비워짐
   - 기록: `peakaboo-archive`(먹은 책 slug와 처음 먹은 시각, 꽃을 잘라도 남음), `peakaboo-bouquets`(받은 꽃다발). archive.html 아래 '기록 모두 지우기'로 전부 초기화
-  - 꽃 모양은 `flowerType(slug)`(책 제목 해시)라 archive.js도 같은 꽃을 그림. 바꾸면 두 파일 모두 맞출 것
+  - 꽃 모양은 `flowerType(genre)` = `genreFlower()`(js/genre.js)라 archive.js(`flowerHTML(…, genre)`)도 같은 꽃을 그림
 - 먹은 책 더미: **지금은 화면에 안 보임**(언덕엔 꽃만, `placePile()`이 숨김, `addToPile()`은 꽃만 피우고 끝). `pile`(책 번호 목록)은 꽃밭이 그대로 씀. `pile`을 `localStorage`의 `peakaboo-pile`에 책 제목 slug로 저장해 다음 방문에도 남음. 더미의 책을 누르면 `dreamAgain()`으로 그 책을 다시 꿈꿈. 위치는 `PILE`, 한 더미 최대 권수는 `PILE_PER_STACK`
 - 꿈 주소: `#book-제목`(공백→`-`, `bookSlug()`). 그 주소로 들어오면 `intro()` 대신 `openFromLink()`로 바로 꿈. 구절은 `revealOnScroll()`이 화면에 들어올 때 하나씩 띄움. 물감 색은 `tintDream()`이 책 color로 `--t1/--t3` 지정
 
