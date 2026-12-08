@@ -72,6 +72,7 @@ function clean(o) {      // 꽃밭 모양만 남기고, 너무 크면 거절
       if (typeof b.note === 'string') x.note = b.note.slice(0, 5000);
       if (typeof b.id === 'string' && b.id.trim()) x.id = b.id.slice(0, 160);   // 같은 책의 두 번째 기록부터 '이름~2' 같은 이름표
       if (+b.t) x.t = +b.t;     // 처음 기록한 시각 (모음 페이지 순서)
+      if (GENRES.includes(b.genre)) x.genre = b.genre;   // 장르 (꽃 모양). 없으면 '그 밖에'
       return x;
     });
   }
@@ -85,6 +86,7 @@ async function overLimit(name, req, max, sec) {     // IP마다 sec초에 max번
   if (n === 1) await redis(['EXPIRE', k, sec]);
   return n > max;
 }
+const GENRES = ['novel', 'poem', 'essay', 'etc'];   // js/genre.js 와 같은 키
 const line = (v, n) => typeof v === 'string' ? v.replace(/\r/g, '').trim().slice(0, n) : '';
 async function readGuests() {
   const [g, l] = await Promise.all([redis(['HVALS', GIFTS]), redis(['HGETALL', LIKES])]);
@@ -114,6 +116,7 @@ module.exports = async (req, res) => {
       if (await overLimit('gift', req, 6, 3600)) return res.status(429).json({ error: 'too-many' });
       if ((await redis(['HLEN', GIFTS])) >= 500) return res.status(507).json({ error: 'full' });
       g.color = typeof b.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.color) ? b.color : '#B39573';
+      g.genre = GENRES.includes(b.genre) ? b.genre : 'etc';
       g.id = crypto.randomBytes(5).toString('hex'); g.t = Date.now();
       const vis = String(req.headers['x-garden-visitor'] || '');
       const stored = vis.length >= 16 ? { ...g, v: sha('gift|' + vis).slice(0, 32) } : g;   // 선물한 브라우저만 스스로 지울 수 있게 (밖으로는 안 보냄)
@@ -133,6 +136,16 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, n });
     }
 
+    if (req.method === 'POST' && act === 'setgenre') {   // 주인만: 받은 선물의 장르 바꾸기 (꽃 모양)
+      if (!(await isOwner(tok))) return res.status(403).json({ error: 'not-owner' });
+      const b = readBody(req), id = line(b.id, 20), genre = GENRES.includes(b.genre) ? b.genre : 'etc';
+      const raw = await redis(['HGET', GIFTS, id]);
+      if (!raw) return res.status(404).json({ error: 'not-found' });
+      let o; try { o = JSON.parse(raw); } catch (e) { return res.status(500).json({ error: 'bad-gift' }); }
+      o.genre = genre;
+      await redis(['HSET', GIFTS, id, JSON.stringify(o)]);
+      return res.status(200).json({ ok: true, genre });
+    }
     if (req.method === 'POST' && act === 'delgift') {
       const id = line(readBody(req).id, 20), vis = String(req.headers['x-garden-visitor'] || '');
       if (!(await isOwner(tok))) {

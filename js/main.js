@@ -83,16 +83,16 @@ function placePile(){
 const FLOWERS=[{"f": "f1", "ar": 0.493}, {"f": "f2", "ar": 0.31}, {"f": "f3", "ar": 0.403}, {"f": "f4", "ar": 0.303}, {"f": "f5", "ar": 0.923}, {"f": "f6", "ar": 0.573}, {"f": "f7", "ar": 0.863}, {"f": "f8", "ar": 0.43}, {"f": "f9", "ar": 0.947}];
 const gardenEl=document.createElement('div'); gardenEl.id='garden';
 function hash(str){ let h=2166136261; for (const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
-function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i])); }
-function spotFor(slug){
+function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i]), bookGenre(BOOKS[i])); }
+function spotFor(slug, genre){
   const r=rng(hash(slug)), guest=slug.startsWith('g~'); let x,z,t=0;
   do { x=-300+r()*860; z=-650+r()*820; t++; }
   while (t<40 && (Math.hypot(x-PILE.x,z-PILE.z)<220 || Math.hypot(x-SEAT.x,z-SEAT.z)<130
     || (guest && (z>-280 || x<-190 || x>470))));   // 손님 꽃은 가운데 띠에: 맨 앞·책장 옆은 안쪽으로 조금만 들어가도 화면 밖으로 빠져 안 보임
-  return {x,z,type:flowerType(slug),h:Math.round(100+r()*45),tilt:(r()*8-4).toFixed(1)};
+  return {x,z,type:flowerType(genre),h:Math.round(100+r()*45),tilt:(r()*8-4).toFixed(1)};
 }
-/* 꽃 모양은 책 제목만으로 정함 (archive.js 도 같은 계산을 씀) */
-function flowerType(slug){ return FLOWERS[hash(slug+'#flower')%FLOWERS.length]; }
+/* 꽃 모양은 책 장르로 정함 (js/genre.js · archive.js 도 같은 꽃을 씀). 장르가 없으면 '그 밖에' 꽃 */
+function flowerType(genre){ const f=genreFlower(genre); return FLOWERS.find(x=>x.f===f)||FLOWERS[0]; }
 /* 꽃 색: 책 색의 색조만 살리고 채도를 올림 (흐린 책 색을 그대로 곱하면 꽃이 시든 색이 됨).
    꽃잎에는 mix-blend-mode:color 로 입혀서 밝기·결은 원래 꽃 그림을 따름 */
 function bloomColor(css){
@@ -108,9 +108,9 @@ function makeFlower(i){
   el.dataset.b=i; el.setAttribute('aria-label',`${BOOKS[i].title} 꽃: 다시 꿈꾸기`);
   return el;
 }
-/* 꽃 한 송이 (내 책 꽃·손님 꽃 공통): 자리·모양은 이름표(slug)로 정해짐 */
+/* 꽃 한 송이 (내 책 꽃·손님 꽃 공통): 자리는 이름표(slug)로, 모양은 장르(b.genre)로 정해짐 */
 function flowerEl(b, slug, color){
-  const sp=spotFor(slug), w=Math.round(sp.h*sp.type.ar);
+  const sp=spotFor(slug, bookGenre(b)), w=Math.round(sp.h*sp.type.ar);
   const el=document.createElement('button'); el.type='button'; el.className='bflower'; el.title=b.title;
   el.style.width=w+'px'; el.style.height=sp.h+'px';
   el.style.backgroundImage=`url(assets/flowers/${sp.type.f}.webp)`;
@@ -972,6 +972,7 @@ function renderDream(b){
   dreamInner.innerHTML = `
     <h1 class="dtitle rv">${esc(b.title)}</h1>
     <p class="dauthor rv">${esc(b.author||'')}</p>
+    ${bookGenre(b)!=='etc'?`<p class="dgenre rv">${genreLabel(bookGenre(b))}</p>`:''}
     ${b.guest?`<p class="dgift rv">${esc(b.by)}님이 여우에게 선물한 책</p>`:''}
     ${quotes.length?`<h2 class="dlabel rv">인상 깊은 문장</h2>`:''}
     ${quotes.map(q=>{ const pg=pageLabel(q.p); return `<blockquote class="q rv"${G?` style="--ul:${underlineLevel(slug,q)}"`:''}><p><em class="qt">${esc(q.t)}</em></p><div class="q-foot">${pg?`<span>${esc(pg)}</span>`:''}${G?likeButton(slug,q):''}</div></blockquote>`; }).join('')}
@@ -982,7 +983,8 @@ function renderDream(b){
       ${b.guest&&!VIEW&&typeof isOwner==='function'&&isOwner()?'<button id="delGift" type="button" class="ghost">이 선물 지우기</button>':''}
       <button id="share" type="button" class="ghost">이 꿈 링크 복사</button>
       <button id="wake" type="button">꿈에서 깨기</button>
-    </div>`;
+    </div>
+    ${b.guest&&!VIEW&&typeof isOwner==='function'&&isOwner()?`<div class="gift-genre rv"><span class="dlabel">이 선물의 장르</span>${genrePicker('giftGenre', b.genre)}</div>`:''}`;
   dreamInner.querySelector('#wake').addEventListener('click', wake);
   const eb=dreamInner.querySelector('#editBook'); if (eb) eb.addEventListener('click', ()=>{ editingBook=b; renderDream(b); revealOnScroll(dreamSeq); });
   dreamInner.querySelector('#share').addEventListener('click', ()=>copyDreamLink(b));

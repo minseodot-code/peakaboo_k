@@ -396,7 +396,7 @@ body.view-only #spineHL{display:none}
 .ed-kick{margin:0 0 18px;font-size:12px;letter-spacing:.16em;color:var(--muted)}
 .ed-title,.ed-author,.ed-q textarea,.ed-q input,#dreamInner #memo{font:inherit;color:var(--ink);background:rgba(18,24,44,.32);border:1px solid rgba(243,236,220,.24);border-radius:12px;padding:10px 14px;box-sizing:border-box;width:100%}
 .ed-title{display:block;font-family:'Paperlogy',sans-serif;font-weight:700;font-size:clamp(26px,4.4vw,40px);padding:10px 14px;margin:0 0 10px}
-.ed-author{display:block;font-size:16px;margin:0 0 48px;max-width:360px}
+.ed-author{display:block;font-size:16px;margin:0 0 18px;max-width:360px}
 .ed-quotes{margin:0 0 10px}
 .ed-q{display:grid;grid-template-columns:1fr 84px 34px;gap:8px;align-items:start;margin:0 0 10px}
 .ed-q textarea{font-family:'Paperlogy',sans-serif;font-size:18px;line-height:1.8;resize:none;overflow:hidden;min-height:60px}
@@ -444,6 +444,22 @@ body.view-only #spineHL{display:none}
 .bflower.guest{filter:drop-shadow(0 0 5px rgba(255,246,214,.95))}
 .bflower.guest:hover,.bflower.guest:focus-visible{filter:brightness(1.12) drop-shadow(0 0 8px rgba(255,236,190,1))}
 .dgift{margin:-8px 0 28px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+/* 장르 (js/genre.js): 고르는 버튼 묶음. 선물 창(밝은 종이)과 꿈 페이지(밤하늘) 두 곳 */
+.genre-pick{display:flex;flex-wrap:wrap;gap:6px}
+.gp{position:relative;margin:0!important;cursor:pointer}
+.gp input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.gp span{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:36px;box-sizing:border-box;padding:0 14px;border-radius:999px;font-size:14px;
+  border:1.5px solid rgba(91,67,48,.45);color:#4a3f32;background:#fbf6ea}
+.gp input:checked+span{background:#3B342A;border-color:#3B342A;color:#f3ede1}
+.gp input:focus-visible+span{outline:2.5px solid #8a9ba8;outline-offset:2px}
+.gf-genre{border:0;margin:0 0 14px;padding:0}
+.gf-genre legend{font-family:'Paperlogy',sans-serif;font-size:15px;margin-bottom:6px;padding:0}
+#dreamInner .gp span{border-color:rgba(243,236,220,.3);color:var(--ink);background:rgba(18,24,44,.32)}
+#dreamInner .gp input:checked+span{background:rgba(243,236,220,.88);border-color:rgba(243,236,220,.88);color:#22293a}
+.ed-genre{margin:0 0 44px}
+.ed-genre .dlabel,.gift-genre .dlabel{display:block;margin-bottom:10px}
+.gift-genre{margin:28px 0 0}
+.dgenre{display:inline-block;margin:-36px 0 40px;padding:4px 12px;border-radius:999px;font-size:12px;color:var(--muted);border:1px solid rgba(243,236,220,.28)}
 /* 나도 밑줄: 누른 사람이 많을수록 문장 아래 연필 밑줄이 진해짐(--ul 0~1) */
 .q .qt{font-style:normal;background:linear-gradient(transparent 82%,rgba(243,214,140,calc(var(--ul,0)*.6)) 82%,rgba(243,214,140,calc(var(--ul,0)*.6)) 94%,transparent 94%);
   -webkit-box-decoration-break:clone;box-decoration-break:clone}

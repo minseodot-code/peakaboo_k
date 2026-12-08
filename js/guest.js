@@ -40,7 +40,7 @@ function noticeNewGifts(){
   document.querySelectorAll('.bflower.guest').forEach(el=>{ if (fresh.some(g=>g.id===el.dataset.g)){ el.classList.add('blooming'); setTimeout(()=>el.classList.remove('blooming'),1700/SPD); } });
 }
 function guestBook(g){
-  return {guest:true, gid:g.id, id:'g~'+g.id, title:g.title, author:g.author||'', by:g.name, color:g.color, t:g.t,
+  return {guest:true, gid:g.id, id:'g~'+g.id, title:g.title, author:g.author||'', by:g.name, color:g.color, t:g.t, genre:genreOf(g),
           quotes:[{t:g.quote, p:g.page||''}]};
 }
 function guestById(id){ const g=GUESTS.find(x=>x.id===id); return g?guestBook(g):null; }
@@ -105,6 +105,19 @@ let likeBook=null;   // 지금 꿈의 책 (밑줄 그은 문장을 '내가 남�
 function bindGuestDream(b){
   likeBook=b;
   dreamInner.querySelectorAll('.ul-btn').forEach(btn=>btn.addEventListener('click', ()=>toggleLike(btn)));
+  /* 주인 화면: 받은 선물의 장르 바꾸기 → 언덕의 그 꽃 모양도 바뀜 */
+  dreamInner.querySelectorAll('input[name="giftGenre"]').forEach(inp=>inp.addEventListener('change', async ()=>{
+    const genre=genreOf(inp.value), prev=b.genre;
+    try {
+      const r=await fetch('/api/garden?do=setgenre',{method:'POST',headers:{'Content-Type':'application/json','x-garden-owner':ownerToken()},body:JSON.stringify({id:b.gid, genre})});
+      if (!r.ok) throw 0;
+      b.genre=genre; const g=GUESTS.find(x=>x.id===b.gid); if (g) g.genre=genre;
+      renderGarden(); flash(`장르를 '${genreLabel(genre)}'(으)로 바꿨어요 · 언덕의 꽃 모양도 바뀌어요`);
+    } catch(e){
+      const back=dreamInner.querySelector(`input[name="giftGenre"][value="${genreOf(prev)}"]`); if (back) back.checked=true;
+      flash('장르를 바꾸지 못했어요. 이 기기가 꽃밭 주인으로 연결돼 있는지 확인해 주세요');
+    }
+  }));
   const del=dreamInner.querySelector('#delGift');
   if (del) del.addEventListener('click', async ()=>{
     if (del.dataset.armed!=='1'){ del.dataset.armed='1'; del.textContent='정말 지울까요? 한 번 더 누르면 지워져요'; return; }
@@ -121,6 +134,7 @@ function bindGuestDream(b){
 /* ---------- 여우에게 책 선물하기 ---------- */
 const giftBtn=document.getElementById('gift'), giftForm=document.getElementById('giftForm'), gf=giftForm.querySelector('form'), gfMsg=giftForm.querySelector('.gf-msg');
 const GIFT_COLORS=['#8FA2B3','#C9A46A','#C79A8E','#A4AE92','#9C7C5E','#7F9894','#B48478','#D6BF95'];
+giftForm.querySelector('.gf-genre').insertAdjacentHTML('beforeend', genrePicker('genre','etc'));
 giftForm.querySelector('.gf-colors').insertAdjacentHTML('beforeend', GIFT_COLORS.map((c,k)=>
   `<label class="gf-sw" style="--sw:${c}"><input type="radio" name="color" value="${c}"${k?'':' checked'} aria-label="책 색 ${k+1}"><span></span></label>`).join(''));
 /* 주인 화면: '받은 선물 모아 보기' 버튼 (모음 페이지 #gifts). 모음 페이지에서 마지막으로 본 뒤 새로 온 선물 수를 배지로 ('peakaboo-giftsread') */
@@ -146,7 +160,7 @@ giftForm.addEventListener('keydown', e=>{ if (e.key==='Escape'){ e.stopPropagati
 gf.addEventListener('submit', async e=>{
   e.preventDefault();
   const v=n=>String(gf[n].value||'').trim();
-  const body={title:v('title'), author:v('author'), quote:v('quote'), page:v('page'), name:v('name'), color:(gf.querySelector('input[name=color]:checked')||{}).value};
+  const body={title:v('title'), author:v('author'), quote:v('quote'), page:v('page'), name:v('name'), color:(gf.querySelector('input[name=color]:checked')||{}).value, genre:pickedGenre(gf,'genre')};
   if (!body.title){ gfMsg.textContent='책 이름을 적어 주세요'; gf.title.focus(); return; }
   if (!body.quote){ gfMsg.textContent='밑줄 친 문장을 하나 적어 주세요'; gf.quote.focus(); return; }
   if (!body.name){ gfMsg.textContent='이름(닉네임)을 적어 주세요'; gf.name.focus(); return; }
@@ -157,7 +171,7 @@ gf.addEventListener('submit', async e=>{
     if (!r.ok){ gfMsg.textContent = r.status===429 ? '선물은 한 시간에 여섯 권까지예요. 조금 뒤에 다시 해 주세요' : r.status===507 ? '언덕이 꽃으로 가득 찼어요' : r.status===503 ? '아직 꽃밭 저장소가 연결되지 않았어요' : '선물하지 못했어요. 잠시 뒤 다시 해 주세요'; sb.disabled=false; return; }
     try { localStorage.setItem(GIFTNAME_STORE, body.name); } catch(e){}
     rememberGift(o.gift);
-    sb.disabled=false; gf.reset(); gf.querySelector('input[name=color]').checked=true; closeGift();
+    sb.disabled=false; gf.reset(); gf.querySelector('input[name=color]').checked=true; gf.querySelector('input[name=genre][value=etc]').checked=true; closeGift();
     receiveGift(o.gift);
   } catch(err){ gfMsg.textContent='선물하지 못했어요. 인터넷 연결을 확인해 주세요'; sb.disabled=false; }
 });
