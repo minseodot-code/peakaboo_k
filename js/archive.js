@@ -72,8 +72,8 @@ async function main(){
     const {b}=bySlug.get(r.s), q=(b.quotes&&b.quotes[0])||{t:'',p:''}, c=color(r.s);
     const memo=memos[r.s]!=null?memos[r.s]:(b.note||'');
     const hay=[b.title,b.author,...(b.quotes||[]).map(x=>x&&x.t),memo].filter(Boolean).join('\n');
-    return `<a class="card" href="${viewHome()}#book-${encodeURIComponent(r.s)}" style="--c:${c}" data-q="${esc(norm(hay))}" data-genre="${genreOf(b)}">
-      <span class="flw">${flowerHTML(r.s,c,92,b.genre)}</span>
+    return `<a class="card" href="${viewHome()}#book-${encodeURIComponent(r.s)}" style="--c:${c}" data-q="${esc(norm(hay))}" data-genre="${bookGenre(b)}">
+      <span class="flw">${flowerHTML(r.s,c,92,bookGenre(b))}</span>
       <span class="txt">
         <strong>${esc(b.title)}</strong>
         <em>${esc(b.author||'')}</em>
@@ -88,7 +88,7 @@ async function main(){
     $('#bqSec').hidden=false;
     $('#bouquets').innerHTML=bqs.map(q=>{
       const sl=(q.b||[]).filter(s=>bySlug.has(s));
-      return `<li><span class="bunch" aria-hidden="true">${sl.map((s,k)=>`<span style="transform:rotate(${((k-(sl.length-1)/2)*12).toFixed(0)}deg)">${flowerHTML(s,color(s),58,(bySlug.get(s).b||{}).genre)}</span>`).join('')}</span>
+      return `<li><span class="bunch" aria-hidden="true">${sl.map((s,k)=>`<span style="transform:rotate(${((k-(sl.length-1)/2)*12).toFixed(0)}deg)">${flowerHTML(s,color(s),58,bookGenre(bySlug.get(s).b))}</span>`).join('')}</span>
         <span><b>${dateFmt.format(q.t)} · ${sl.length}송이</b><br><small>${sl.map(s=>esc(bySlug.get(s).b.title)).join(' · ')}</small></span></li>`;
     }).join('');
   }

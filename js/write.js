@@ -64,7 +64,7 @@ function renderEditor(b){
     <p class="ed-kick rv">${draft?'방금 먹은 책을 기록해 주세요':'기록 고쳐 쓰기'}</p>
     <input class="ed-title rv" maxlength="80" placeholder="책 이름" aria-label="책 이름" autocomplete="off">
     <input class="ed-author rv" maxlength="60" placeholder="작가" aria-label="작가" autocomplete="off">
-    <div class="ed-genre rv"><span class="dlabel">장르 <small>꽃 모양이 돼요</small></span>${genrePicker('edGenre', b.genre)}</div>
+    <div class="ed-genre rv"><span class="dlabel">장르 <small>꽃 모양이 돼요</small></span>${genrePicker('edGenre', bookGenre(b))}</div>
     <h2 class="dlabel rv">인상 깊은 문장 <small>페이지는 적지 않아도 돼요</small></h2>
     <div class="ed-quotes rv"></div>
     <button type="button" class="ed-addq rv">+ 구절 더하기</button>

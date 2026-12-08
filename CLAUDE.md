@@ -22,7 +22,7 @@
 - `assets/book/` — 손으로 그린 책 한 권(미드저니): 날아가는 책 `fly_a`(옆)·`fly_b`(비스듬히)·`fly_c`(표지), 먹은 책 더미 `lay`(눕힌 책). 표지는 무색이고 `*_mask.webp`(투명도 = 표지 모양)로 책 색을 곱해 입힘. 날아가는 책은 `makeFlyBook(color, views)` + `swapViews()`가 방향 그림을 차례로 바꿔 보여줌. 더미 책 버튼은 책 두께만큼의 띠이고 그림(::before/::after)은 그 위로 올라옴. 마스크는 꼭 투명도로 만들 것 (회색조 그림이면 네모 판으로 칠해짐)
 - `assets/books/*.webp` — 손으로 그린 책등 그림. `js/main.js`의 `PAINTED`(파일 이름, 가로/세로 비율 ar, 평균 색 c) 목록에서 골라 책장을 채움. 새 책등을 추가하면 파일을 넣고 `PAINTED`에 한 줄 추가
 
-- `js/genre.js` — 책 장르(두 html에서 share.js 앞에 로드): 소설 `novel`=f5 · 시 `poem`=f3 · 에세이 `essay`=f6 · 그 밖에 `etc`=f1. 장르가 꽃 모양을 정하고 색은 책 색 그대로. 장르 없는 예전 책·선물은 '그 밖에'(`genreOf()`). 남는 꽃 f2 f4 f7 f8 f9는 나중에 소설 세부 장르용
+- `js/genre.js` — 책 장르(두 html에서 share.js 앞에 로드): 소설 `novel`=f5 · 시 `poem`=f3 · 에세이 `essay`=f6 · 그 밖에 `etc`=f1. 장르가 꽃 모양을 정하고 색은 책 색 그대로. 장르 없는 예전 선물은 '그 밖에'(`genreOf()`), 장르 없는 예전 내 책은 '소설'(`bookGenre()`, 지금까지 기록한 책이 모두 소설). 새 기록 쓰기 화면도 기본 '소설'. 남는 꽃 f2 f4 f7 f8 f9는 나중에 소설 세부 장르용
   - 내 책: `b.genre`, 쓰기·고쳐 쓰기 화면 `.ed-genre`(`genrePicker('edGenre')`) → `saveFromDream()`이 저장. 서버 `clean()`이 `k[].genre`를 남김
   - 선물: 선물 창 `.gf-genre`(`genre`, 기본 '그 밖에') → 서버 `?do=gift`가 `g.genre` 저장. 주인 기기에서 손님 꽃 꿈을 열면 '이 선물의 장르'(`giftGenre`) → `?do=setgenre`(주인만) → 언덕 꽃 다시 그림
   - 꿈 페이지에 장르 표시(`.dgenre`, '그 밖에'는 안 보임). 모음 페이지 검색창 아래 장르로 골라 보기(`#genreBar`, 먹은 책 카드 `data-genre`)

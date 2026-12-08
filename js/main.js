@@ -83,7 +83,7 @@ function placePile(){
 const FLOWERS=[{"f": "f1", "ar": 0.493}, {"f": "f2", "ar": 0.31}, {"f": "f3", "ar": 0.403}, {"f": "f4", "ar": 0.303}, {"f": "f5", "ar": 0.923}, {"f": "f6", "ar": 0.573}, {"f": "f7", "ar": 0.863}, {"f": "f8", "ar": 0.43}, {"f": "f9", "ar": 0.947}];
 const gardenEl=document.createElement('div'); gardenEl.id='garden';
 function hash(str){ let h=2166136261; for (const ch of str){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
-function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i]), BOOKS[i].genre); }
+function flowerSpot(i){ return spotFor(bookSlug(BOOKS[i]), bookGenre(BOOKS[i])); }
 function spotFor(slug, genre){
   const r=rng(hash(slug)), guest=slug.startsWith('g~'); let x,z,t=0;
   do { x=-300+r()*860; z=-650+r()*820; t++; }
@@ -110,7 +110,7 @@ function makeFlower(i){
 }
 /* 꽃 한 송이 (내 책 꽃·손님 꽃 공통): 자리는 이름표(slug)로, 모양은 장르(b.genre)로 정해짐 */
 function flowerEl(b, slug, color){
-  const sp=spotFor(slug, b.genre), w=Math.round(sp.h*sp.type.ar);
+  const sp=spotFor(slug, bookGenre(b)), w=Math.round(sp.h*sp.type.ar);
   const el=document.createElement('button'); el.type='button'; el.className='bflower'; el.title=b.title;
   el.style.width=w+'px'; el.style.height=sp.h+'px';
   el.style.backgroundImage=`url(assets/flowers/${sp.type.f}.webp)`;
@@ -972,7 +972,7 @@ function renderDream(b){
   dreamInner.innerHTML = `
     <h1 class="dtitle rv">${esc(b.title)}</h1>
     <p class="dauthor rv">${esc(b.author||'')}</p>
-    ${b.genre&&genreOf(b)!=='etc'?`<p class="dgenre rv">${genreLabel(b)}</p>`:''}
+    ${bookGenre(b)!=='etc'?`<p class="dgenre rv">${genreLabel(bookGenre(b))}</p>`:''}
     ${b.guest?`<p class="dgift rv">${esc(b.by)}님이 여우에게 선물한 책</p>`:''}
     ${quotes.length?`<h2 class="dlabel rv">인상 깊은 문장</h2>`:''}
     ${quotes.map(q=>{ const pg=pageLabel(q.p); return `<blockquote class="q rv"${G?` style="--ul:${underlineLevel(slug,q)}"`:''}><p><em class="qt">${esc(q.t)}</em></p><div class="q-foot">${pg?`<span>${esc(pg)}</span>`:''}${G?likeButton(slug,q):''}</div></blockquote>`; }).join('')}
